@@ -40,6 +40,10 @@ builder.Services.AddScoped<IServicioCalendario, ServicioCalendario>();
 // Lo usan también ServicioPartidos y ServicioEventos, así que debe estar registrado.
 builder.Services.AddScoped<IServicioEliminatoria, ServicioEliminatoria>();
 
+// --- Posiciones, goleadores, disciplina y cierre del torneo (Paso 7) ---
+builder.Services.AddScoped<IServicioPosiciones, ServicioPosiciones>();
+builder.Services.AddScoped<IServicioCierre, ServicioCierre>();
+
 // --- Autenticación por cookies ---
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>

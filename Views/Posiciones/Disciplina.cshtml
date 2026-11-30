@@ -1,0 +1,96 @@
+@using FairPlay.Services
+@model FairPlay.ViewModels.DisciplinaViewModel
+@{
+    var t = Model.Torneo;
+    ViewData["Title"] = $"Disciplina · {t.Nombre}";
+}
+
+<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">@t.Nombre</div>
+        <h1>Disciplina</h1>
+    </div>
+    <partial name="_EstadoBadge" model="t.Estado" />
+</div>
+
+<partial name="_Pestanas" model="t" />
+
+@if (!ReglasPosiciones.EstadisticasDisponibles(t.Estado))
+{
+    <div class="fp-empty">
+        <div class="fp-empty__ball" aria-hidden="true"></div>
+        <p class="mb-0">La tabla de disciplina estará disponible cuando el torneo empiece.</p>
+    </div>
+}
+else
+{
+    <section class="fp-fixture">
+        <h2 class="fp-fixture__title">Por equipo</h2>
+
+        <div class="fp-table-wrap">
+            <table class="table table-hover fp-table--sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Equipo</th>
+                        <th class="text-end"><span class="fp-badge fp-badge--amarilla">Amarillas</span></th>
+                        <th class="text-end"><span class="fp-badge fp-badge--roja">Rojas</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in Model.Equipos)
+                    {
+                        <tr>
+                            <td>
+                                <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                                <span class="fw-semibold">@fila.NombreEquipo</span>
+                            </td>
+                            <td class="text-end fp-num">@fila.Amarillas</td>
+                            <td class="text-end fp-num">@fila.Rojas</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="fp-fixture">
+        <h2 class="fp-fixture__title">Por jugador</h2>
+
+        @if (Model.Jugadores.Count == 0)
+        {
+            <p class="text-muted">Todavía no hay tarjetas en partidos finalizados.</p>
+        }
+        else
+        {
+            <div class="fp-table-wrap">
+                <table class="table table-hover fp-table--sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Jugador</th>
+                            <th>Equipo</th>
+                            <th class="text-end">Amarillas</th>
+                            <th class="text-end">Rojas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fila in Model.Jugadores)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@fila.NombreJugador</td>
+                                <td>@fila.NombreEquipo</td>
+                                <td class="text-end fp-num">@fila.Amarillas</td>
+                                <td class="text-end fp-num">@fila.Rojas</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <p class="text-muted small mt-3">
+        Tabla informativa: solo cuentan los partidos finalizados. Una expulsión por doble amarilla suma 2 amarillas y 1 roja.
+    </p>
+}

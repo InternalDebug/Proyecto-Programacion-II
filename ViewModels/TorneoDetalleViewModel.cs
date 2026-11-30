@@ -1,4 +1,5 @@
 using FairPlay.Models;
+using FairPlay.Services;
 
 namespace FairPlay.ViewModels;
 
@@ -28,4 +29,10 @@ public class TorneoDetalleViewModel
     /// estado: entonces el botón cambia el estado directamente, sin mostrar esa pantalla.
     /// </summary>
     public bool OmitirAvisoCambioEstado { get; set; }
+
+    /// <summary>Botones de cierre y reapertura (Paso 7). Solo se llena para el organizador de una Liga.</summary>
+    public EstadoCierre? Cierre { get; set; }
+
+    /// <summary>Nombre del campeón de la Liga. Solo tiene valor con el torneo Finalizado.</summary>
+    public string? Campeon { get; set; }
 }

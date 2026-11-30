@@ -118,6 +118,15 @@
     }
 }
 
+@* ---------- Paso 7: con una Liga finalizada no se cambia nada hasta reabrir el torneo ---------- *@
+@if (Model.EsOrganizador && !p.EsDescanso && ReglasCierre.PuedeReabrir(t))
+{
+    <div class="alert alert-info mt-3">
+        El torneo está finalizado. Para corregir este partido, primero
+        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">reabre el torneo</a>.
+    </div>
+}
+
 @* ---------- Botones de cambio de estado: solo los que ESTE usuario puede usar ---------- *@
 @if (Model.Transiciones.Count > 0)
 {

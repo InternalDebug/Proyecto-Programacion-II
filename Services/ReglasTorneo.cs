@@ -21,6 +21,13 @@ public static class ReglasTorneo
         _ => null
     };
 
+    /// <summary>
+    /// REGLA (Paso 7): desde que el torneo está En curso ya no se cambian los puntos por victoria, empate
+    /// y derrota. La tabla (y el campeón) se calculan con ellos: cambiarlos alteraría resultados ya jugados.
+    /// </summary>
+    public static bool PuntosBloqueados(EstadoTorneo estado) =>
+        estado == EstadoTorneo.EnCurso || estado == EstadoTorneo.Finalizado;
+
     /// <summary>Nombre legible del estado, para los mensajes al usuario.</summary>
     public static string NombreEstado(EstadoTorneo estado) => estado switch
     {

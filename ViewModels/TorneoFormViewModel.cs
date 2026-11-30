@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using FairPlay.Models;
 using FairPlay.Models.Enums;
 using FairPlay.Models.Validaciones;
+using FairPlay.Services;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace FairPlay.ViewModels;
 
@@ -67,6 +69,13 @@ public class TorneoFormViewModel : IValidatableObject
     [Display(Name = "Puntos por derrota")]
     public int? PuntosDerrota { get; set; } = 0;
 
+    /// <summary>
+    /// true = el formulario muestra los puntos de solo lectura (Paso 7).
+    /// [BindNever]: lo decide el servidor; el formulario no puede enviarlo.
+    /// </summary>
+    [BindNever]
+    public bool PuntosBloqueados { get; set; }
+
     // Opcionales (fecha_inicio y fecha_fin permiten NULL).
     [DataType(DataType.Date)]
     [Display(Name = "Fecha de inicio")]
@@ -99,6 +108,7 @@ public class TorneoFormViewModel : IValidatableObject
         PuntosVictoria = torneo.PuntosVictoria,
         PuntosEmpate = torneo.PuntosEmpate,
         PuntosDerrota = torneo.PuntosDerrota,
+        PuntosBloqueados = ReglasTorneo.PuntosBloqueados(torneo.Estado),
         FechaInicio = torneo.FechaInicio,
         FechaFin = torneo.FechaFin
     };

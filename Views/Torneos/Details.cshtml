@@ -38,6 +38,17 @@ else
             <a asp-controller="Eliminatoria" asp-action="Llave" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver llave</a>
         }
 
+        @* Paso 7: estadísticas públicas. Existen desde que el torneo empieza; la Copa no tiene tabla. *@
+        @if (ReglasPosiciones.EstadisticasDisponibles(t.Estado))
+        {
+            if (ReglasPosiciones.FormatoConTabla(t.Formato))
+            {
+                <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Posiciones</a>
+            }
+            <a asp-controller="Posiciones" asp-action="Goleadores" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Goleadores</a>
+            <a asp-controller="Posiciones" asp-action="Disciplina" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Disciplina</a>
+        }
+
         @* Solo el organizador ve estos botones (el servicio vuelve a comprobarlo en cada operación) *@
         @if (Model.EsOrganizador)
         {
@@ -84,6 +95,40 @@ else
         <p class="text-muted small mt-3 mb-0">El calendario del formato @ReglasCalendario.NombreFormato(t.Formato) estará disponible próximamente.</p>
     }
 </section>
+
+@* Paso 7: campeón de la Liga (solo llega con el torneo Finalizado) *@
+@if (Model.Campeon is not null)
+{
+    <div class="fp-champion">
+        <span aria-hidden="true">🏆</span>
+        <span>Campeón: @Model.Campeon</span>
+    </div>
+}
+
+@* Paso 7: cierre y reapertura. "Cierre" solo se llena para el organizador de una Liga. *@
+@if (Model.Cierre is { } cierre && ReglasPosiciones.EstadisticasDisponibles(t.Estado))
+{
+    <section class="fp-panel mb-3">
+        <h2 class="fp-section-title">Cierre del torneo</h2>
+
+        @if (cierre.PuedeReabrir)
+        {
+            <p class="text-muted">Para corregir un resultado, reabre el torneo y después el partido. El campeón deja de mostrarse hasta que vuelvas a finalizarlo.</p>
+
+            <form asp-controller="Cierre" asp-action="Reabrir" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Reabrir el torneo?');">
+                <button type="submit" class="btn btn-warning">Reabrir torneo</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted">@(cierre.MotivoNoCerrar ?? "Todos los partidos están finalizados. Revisa los resultados antes de cerrar.")</p>
+
+            <form asp-controller="Cierre" asp-action="Cerrar" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Finalizar el torneo? El campeón será el primero de la tabla.');">
+                <button type="submit" class="btn btn-primary" disabled="@(!cierre.PuedeCerrar)">Finalizar torneo</button>
+            </form>
+        }
+    </section>
+}
 
 <section class="fp-panel">
     <h2 class="fp-section-title">Información</h2>

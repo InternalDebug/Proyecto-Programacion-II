@@ -45,20 +45,48 @@
 <div class="fp-form-section">
     <h2 class="fp-section-title">Puntos</h2>
 
+    @* Paso 7: desde que el torneo empieza se envían los mismos valores, pero no se pueden escribir.
+       Se usa "readonly" y no "disabled" porque un campo disabled no se envía con el formulario. *@
+    @if (Model.PuntosBloqueados)
+    {
+        <p class="form-text mt-0">El torneo ya empezó: los puntos no se pueden cambiar.</p>
+    }
+
     <div class="row">
         <div class="col-md-4 mb-3">
             <label asp-for="PuntosVictoria" class="form-label"></label>
-            <input asp-for="PuntosVictoria" class="form-control" />
+            @if (Model.PuntosBloqueados)
+            {
+                <input asp-for="PuntosVictoria" class="form-control" readonly />
+            }
+            else
+            {
+                <input asp-for="PuntosVictoria" class="form-control" />
+            }
             <span asp-validation-for="PuntosVictoria" class="text-danger"></span>
         </div>
         <div class="col-md-4 mb-3">
             <label asp-for="PuntosEmpate" class="form-label"></label>
-            <input asp-for="PuntosEmpate" class="form-control" />
+            @if (Model.PuntosBloqueados)
+            {
+                <input asp-for="PuntosEmpate" class="form-control" readonly />
+            }
+            else
+            {
+                <input asp-for="PuntosEmpate" class="form-control" />
+            }
             <span asp-validation-for="PuntosEmpate" class="text-danger"></span>
         </div>
         <div class="col-md-4 mb-3">
             <label asp-for="PuntosDerrota" class="form-label"></label>
-            <input asp-for="PuntosDerrota" class="form-control" />
+            @if (Model.PuntosBloqueados)
+            {
+                <input asp-for="PuntosDerrota" class="form-control" readonly />
+            }
+            else
+            {
+                <input asp-for="PuntosDerrota" class="form-control" />
+            }
             <span asp-validation-for="PuntosDerrota" class="text-danger"></span>
         </div>
     </div>

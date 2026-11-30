@@ -1,3 +1,4 @@
+using FairPlay.Models;
 using FairPlay.Models.Enums;
 using FairPlay.Seguridad;
 using FairPlay.Services;
@@ -29,11 +30,16 @@ public class TorneosController : ControladorBase
 {
     private readonly IServicioTorneos _torneos;
     private readonly IServicioEquipos _equipos;
+    private readonly IServicioPosiciones _posiciones; // Paso 7: campeón de la Liga
+    private readonly IServicioCierre _cierre;         // Paso 7: botones de cierre y reapertura
 
-    public TorneosController(IServicioTorneos torneos, IServicioEquipos equipos)
+    public TorneosController(
+        IServicioTorneos torneos, IServicioEquipos equipos, IServicioPosiciones posiciones, IServicioCierre cierre)
     {
         _torneos = torneos;
         _equipos = equipos;
+        _posiciones = posiciones;
+        _cierre = cierre;
     }
 
     // ------------------------------------------------------------------
@@ -116,13 +122,25 @@ public class TorneosController : ControladorBase
             omitirAviso = AvisoOmitido(idUsuario!.Value, ReglasTorneo.EstadoSiguiente(torneo.Estado));
         }
 
+        // Paso 7: el campeón lo ve cualquiera (el servicio devuelve null si el torneo no está Finalizado).
+        var campeon = await _posiciones.ObtenerCampeonAsync(torneo);
+
+        // Cerrar y reabrir son del organizador, y por ahora solo de la Liga.
+        EstadoCierre? estadoCierre = null;
+        if (esOrganizador && ReglasCierre.FormatoConCierreManual(torneo.Formato))
+        {
+            estadoCierre = await _cierre.ObtenerEstadoAsync(torneo);
+        }
+
         var modelo = new TorneoDetalleViewModel
         {
             Torneo = torneo,
             EsOrganizador = esOrganizador,
             Equipos = equipos,
             PuedeInscribir = puedeInscribir,
-            OmitirAvisoCambioEstado = omitirAviso
+            OmitirAvisoCambioEstado = omitirAviso,
+            Cierre = estadoCierre,
+            Campeon = campeon?.NombreEquipo
         };
 
         return View(modelo);
@@ -191,8 +209,20 @@ public class TorneosController : ControladorBase
         // Pase lo que pase, el torneo a modificar es el de la URL. Se ignora el Codigo que traiga el formulario.
         modelo.Codigo = id;
 
+        // Paso 7: se consulta el torneo para saber si los puntos están bloqueados (también comprueba el permiso).
+        var actual = await _torneos.ObtenerParaGestionAsync(IdUsuarioActual, id);
+
+        var errorPermiso = RespuestaDeError(actual);
+        if (errorPermiso is not null)
+        {
+            return errorPermiso;
+        }
+
+        modelo.PuntosBloqueados = ReglasTorneo.PuntosBloqueados(actual.Valor!.Estado);
+
         if (!ModelState.IsValid)
         {
+            MostrarPuntosGuardados(modelo, actual.Valor!);
             return View(modelo);
         }
 
@@ -207,6 +237,7 @@ public class TorneosController : ControladorBase
         if (!resultado.Exito) // Invalido: se rompió una regla de negocio
         {
             ModelState.AddModelError(resultado.Campo ?? string.Empty, resultado.Mensaje ?? "No se pudieron guardar los cambios.");
+            MostrarPuntosGuardados(modelo, actual.Valor!);
             return View(modelo);
         }
 
@@ -336,6 +367,31 @@ public class TorneosController : ControladorBase
             : "Inscripciones cerradas: el torneo volvió a borrador.";
 
         return RedirectToAction(nameof(Details), new { id = resultado.Valor!.Codigo });
+    }
+
+    // ------------------------------------------------------------------
+    // Método auxiliar privado (puntos bloqueados, Paso 7)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Al volver a mostrar el formulario con los puntos bloqueados, se ponen los valores GUARDADOS. Si no,
+    /// quedaría en un campo de solo lectura el valor rechazado y el usuario no podría corregirlo.
+    /// ModelState.Remove es necesario porque las vistas dan prioridad a lo que se envió en el formulario.
+    /// </summary>
+    private void MostrarPuntosGuardados(TorneoFormViewModel modelo, Torneo torneo)
+    {
+        if (!modelo.PuntosBloqueados)
+        {
+            return;
+        }
+
+        modelo.PuntosVictoria = torneo.PuntosVictoria;
+        modelo.PuntosEmpate = torneo.PuntosEmpate;
+        modelo.PuntosDerrota = torneo.PuntosDerrota;
+
+        ModelState.Remove(nameof(TorneoFormViewModel.PuntosVictoria));
+        ModelState.Remove(nameof(TorneoFormViewModel.PuntosEmpate));
+        ModelState.Remove(nameof(TorneoFormViewModel.PuntosDerrota));
     }
 
     // ------------------------------------------------------------------

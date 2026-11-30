@@ -1,0 +1,18 @@
+@* Navegación entre las tres pantallas de estadísticas (Paso 7). Recibe el Torneo. *@
+@using FairPlay.Services
+@model FairPlay.Models.Torneo
+@{
+    // La acción actual sirve para resaltar la pestaña en la que estamos
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+
+    string Clase(string nombre) => accion == nombre ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-secondary";
+}
+
+<nav class="fp-actions mb-3" aria-label="Estadísticas del torneo">
+    @if (ReglasPosiciones.FormatoConTabla(Model.Formato))
+    {
+        <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@Model.Codigo" class="@Clase("Index")">Posiciones</a>
+    }
+    <a asp-controller="Posiciones" asp-action="Goleadores" asp-route-codigoTorneo="@Model.Codigo" class="@Clase("Goleadores")">Goleadores</a>
+    <a asp-controller="Posiciones" asp-action="Disciplina" asp-route-codigoTorneo="@Model.Codigo" class="@Clase("Disciplina")">Disciplina</a>
+</nav>

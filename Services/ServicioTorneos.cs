@@ -227,6 +227,18 @@ public class ServicioTorneos : IServicioTorneos
                 "El formato solo se puede cambiar mientras el torneo está en borrador.");
         }
 
+        // REGLA (Paso 7): los puntos se bloquean desde En curso. El formulario los muestra de solo lectura,
+        // pero se comprueba aquí porque un POST puede enviarse a mano.
+        if (ReglasTorneo.PuntosBloqueados(torneo.Estado)
+            && (datos.PuntosVictoria != torneo.PuntosVictoria
+                || datos.PuntosEmpate != torneo.PuntosEmpate
+                || datos.PuntosDerrota != torneo.PuntosDerrota))
+        {
+            return ResultadoServicio<Torneo>.Invalido(
+                string.Empty,
+                "Los puntos ya no se pueden cambiar: el torneo ya empezó.");
+        }
+
         // REGLA: max_equipos no existe como regla en la BD (ni en ningún trigger), así que la aplicamos aquí:
         // el nuevo máximo no puede ser menor que los equipos ya APROBADOS (los pendientes y rechazados no cuentan).
         if (datos.MaximoEquipos.HasValue)

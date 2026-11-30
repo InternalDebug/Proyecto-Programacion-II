@@ -1,0 +1,103 @@
+@using FairPlay.Models.Enums
+@using FairPlay.Services
+@model FairPlay.ViewModels.PosicionesViewModel
+@{
+    var t = Model.Torneo;
+    ViewData["Title"] = $"Posiciones · {t.Nombre}";
+}
+
+<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">@t.Nombre</div>
+        <h1>Tabla de posiciones</h1>
+    </div>
+    <partial name="_EstadoBadge" model="t.Estado" />
+</div>
+
+<partial name="_Pestanas" model="t" />
+
+@* El servicio solo manda campeón cuando el torneo está Finalizado *@
+@if (Model.Campeon is not null)
+{
+    <div class="fp-champion">
+        <span aria-hidden="true">🏆</span>
+        <span>Campeón: @Model.Campeon.NombreEquipo</span>
+    </div>
+}
+
+@if (!ReglasPosiciones.FormatoConTabla(t.Formato))
+{
+    <div class="fp-empty">
+        <p class="mb-2">Una Copa es de eliminación directa: no tiene tabla de posiciones.</p>
+        <a asp-controller="Eliminatoria" asp-action="Llave" asp-route-codigoTorneo="@t.Codigo">Ver la llave</a>
+    </div>
+}
+else if (!ReglasPosiciones.EstadisticasDisponibles(t.Estado))
+{
+    <div class="fp-empty">
+        <div class="fp-empty__ball" aria-hidden="true"></div>
+        <p class="mb-0">La tabla estará disponible cuando el torneo empiece.</p>
+    </div>
+}
+else if (Model.Tablas.Count == 0)
+{
+    <div class="fp-empty">
+        <div class="fp-empty__ball" aria-hidden="true"></div>
+        <p class="mb-0">Este torneo todavía no tiene tabla.</p>
+    </div>
+}
+else
+{
+    foreach (var tabla in Model.Tablas)
+    {
+        <section class="fp-fixture">
+            <h2 class="fp-fixture__title">@tabla.Titulo</h2>
+
+            <div class="fp-table-wrap">
+                <table class="table table-hover fp-table--sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Pos.</th>
+                            <th>Equipo</th>
+                            <th class="text-end" title="Partidos jugados">PJ</th>
+                            <th class="text-end" title="Partidos ganados">PG</th>
+                            <th class="text-end" title="Partidos empatados">PE</th>
+                            <th class="text-end" title="Partidos perdidos">PP</th>
+                            <th class="text-end" title="Goles a favor">GF</th>
+                            <th class="text-end" title="Goles en contra">GC</th>
+                            <th class="text-end" title="Diferencia de gol">DG</th>
+                            <th class="text-end" title="Puntos">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fila in tabla.Filas)
+                        {
+                            <tr>
+                                <td class="fp-num">@fila.Posicion</td>
+                                <td class="text-nowrap">
+                                    <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                                    <a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@fila.IdEquipo">@fila.NombreEquipo</a>
+                                </td>
+                                <td class="text-end fp-num">@fila.Pj</td>
+                                <td class="text-end fp-num">@fila.Pg</td>
+                                <td class="text-end fp-num">@fila.Pe</td>
+                                <td class="text-end fp-num">@fila.Pp</td>
+                                <td class="text-end fp-num">@fila.Gf</td>
+                                <td class="text-end fp-num">@fila.Gc</td>
+                                <td class="text-end fp-num">@(fila.Dg > 0 ? $"+{fila.Dg}" : fila.Dg.ToString())</td>
+                                <td class="text-end fp-num fw-bold">@fila.Puntos</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <p class="text-muted small mt-3">
+        Solo cuentan los partidos finalizados. Orden: puntos, diferencia de gol, goles a favor, enfrentamiento
+        directo (cuando los empatados ya jugaron todos sus partidos entre sí) y, al final, la posición del sorteo.
+    </p>
+}
