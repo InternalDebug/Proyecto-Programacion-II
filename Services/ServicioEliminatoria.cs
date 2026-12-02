@@ -56,6 +56,26 @@ public class ServicioEliminatoria : IServicioEliminatoria
         return ResultadoServicio<LlaveTorneo>.Correcto(new LlaveTorneo(torneo, rondas, campeon));
     }
 
+    public async Task<string?> ObtenerNombreCampeonAsync(Torneo torneo)
+    {
+        bool tieneFinal = torneo.Formato == FormatoTorneo.Copa || torneo.Formato == FormatoTorneo.GruposCopa;
+
+        if (!tieneFinal || torneo.Estado != EstadoTorneo.Finalizado)
+        {
+            return null;
+        }
+
+        // La final es el único cruce de la eliminatoria sin "cruce siguiente".
+        return await _contexto.Cruces
+            .AsNoTracking()
+            .Where(c => c.Ronda!.Fase!.IdTorneo == torneo.IdTorneo
+                     && c.Ronda!.Fase!.Tipo == TipoFase.Eliminatoria
+                     && c.IdCruceSiguiente == null
+                     && c.IdGanador != null)
+            .Select(c => c.Ganador!.Nombre)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task<InfoEliminatoria?> ObtenerInfoAsync(int? idUsuario, Partido partido)
     {
         if (partido.IdCruce is null)

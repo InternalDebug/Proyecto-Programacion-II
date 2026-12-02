@@ -79,6 +79,15 @@ else
                                 <td class="text-nowrap">
                                     <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
                                     <a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@fila.IdEquipo">@fila.NombreEquipo</a>
+                                    @* Solo las tablas de grupos marcan clasificación *@
+                                    @if (fila.Clasificacion == SituacionClasificacion.Clasificado)
+                                    {
+                                        <span class="fp-badge fp-badge--aprobado ms-2">Clasificado</span>
+                                    }
+                                    else if (fila.Clasificacion == SituacionClasificacion.EnZona)
+                                    {
+                                        <span class="fp-badge fp-badge--pendiente ms-2">En zona</span>
+                                    }
                                 </td>
                                 <td class="text-end fp-num">@fila.Pj</td>
                                 <td class="text-end fp-num">@fila.Pg</td>
@@ -93,6 +102,13 @@ else
                     </tbody>
                 </table>
             </div>
+
+            @if (tabla.Cupos is int cupos)
+            {
+                <p class="text-muted small mt-2 mb-0">
+                    @(cupos == 1 ? "Clasifica el primero de este grupo." : $"Clasifican los {cupos} primeros de este grupo.")
+                </p>
+            }
         </section>
     }
 

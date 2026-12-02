@@ -50,6 +50,12 @@ public interface IServicioEliminatoria
     Task<ResultadoServicio<LlaveTorneo>> ObtenerLlaveAsync(string? codigoTorneo);
 
     /// <summary>
+    /// Nombre del campeón de una Copa o de Grupos + Copa: el ganador de la final. Devuelve null si el torneo
+    /// no está Finalizado o su formato no tiene eliminatoria.
+    /// </summary>
+    Task<string?> ObtenerNombreCampeonAsync(Torneo torneo);
+
+    /// <summary>
     /// Datos de eliminatoria de un partido para su detalle (null si el partido no es de un cruce).
     /// idUsuario null = visitante sin sesión. El partido debe venir con Ronda -> Fase -> Torneo cargados.
     /// </summary>

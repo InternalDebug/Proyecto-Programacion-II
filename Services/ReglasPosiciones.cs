@@ -72,6 +72,26 @@ public static class ReglasPosiciones
     }
 
     /// <summary>
+    /// Grupos + Copa: marca quiénes clasifican. Con la fase CERRADA se usa lo que quedó guardado
+    /// (participante_fase.clasificado). Con la fase abierta es provisional: los primeros "cupos" de la
+    /// tabla, y solo cuando el grupo ya jugó algún partido.
+    /// </summary>
+    public static List<FilaPosicion> MarcarClasificacion(
+        List<FilaPosicion> filas, int cupos, bool faseCerrada, IReadOnlySet<int> idsClasificados)
+    {
+        bool hayPartidos = filas.Any(f => f.Pj > 0);
+
+        return filas
+            .Select(f => f with
+            {
+                Clasificacion = faseCerrada
+                    ? (idsClasificados.Contains(f.IdEquipo) ? SituacionClasificacion.Clasificado : SituacionClasificacion.Ninguna)
+                    : (hayPartidos && f.Posicion <= cupos ? SituacionClasificacion.EnZona : SituacionClasificacion.Ninguna)
+            })
+            .ToList();
+    }
+
+    /// <summary>
     /// Criterio 4. Es RECURSIVO: si la minitabla separa solo a algunos, vuelve a llamarse con cada grupo
     /// que sigue empatado (usando solo los partidos entre ellos). Siempre termina, porque cada llamada
     /// recibe menos equipos que la anterior.

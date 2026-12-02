@@ -44,6 +44,9 @@ builder.Services.AddScoped<IServicioEliminatoria, ServicioEliminatoria>();
 builder.Services.AddScoped<IServicioPosiciones, ServicioPosiciones>();
 builder.Services.AddScoped<IServicioCierre, ServicioCierre>();
 
+// --- Fase de grupos del formato Grupos + Copa (entrega D) ---
+builder.Services.AddScoped<IServicioGrupos, ServicioGrupos>();
+
 // --- Autenticación por cookies ---
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>

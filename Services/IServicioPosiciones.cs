@@ -25,10 +25,27 @@ public record FilaPosicion(
 {
     /// <summary>Lugar en la tabla (1, 2, 3...). Lo asigna ReglasPosiciones.Ordenar.</summary>
     public int Posicion { get; init; }
+
+    /// <summary>Solo en Grupos + Copa: si está en zona de clasificación o ya clasificó.</summary>
+    public SituacionClasificacion Clasificacion { get; init; }
+}
+
+/// <summary>Situación de un equipo respecto a la clasificación a la eliminatoria.</summary>
+public enum SituacionClasificacion
+{
+    Ninguna,
+    /// <summary>Provisional: hoy clasificaría, pero la fase de grupos sigue abierta.</summary>
+    EnZona,
+    /// <summary>Definitivo: la fase de grupos se cerró y este equipo pasó.</summary>
+    Clasificado
 }
 
 /// <summary>La tabla de una fase (o de un grupo de esa fase, en Grupos + Copa).</summary>
-public record TablaFase(int IdFase, int? IdGrupo, string Titulo, IReadOnlyList<FilaPosicion> Filas);
+/// <param name="NombreGrupo">"Grupo A"... (null en las tablas sin grupos).</param>
+/// <param name="Cupos">Cuántos clasifican del grupo (null en las tablas sin grupos).</param>
+public record TablaFase(
+    int IdFase, int? IdGrupo, string Titulo, IReadOnlyList<FilaPosicion> Filas,
+    string? NombreGrupo = null, int? Cupos = null);
 
 /// <summary>Las tablas de un torneo y su campeón. El campeón es null mientras el torneo no esté Finalizado.</summary>
 public record PosicionesTorneo(Torneo Torneo, IReadOnlyList<TablaFase> Tablas, FilaPosicion? Campeon);

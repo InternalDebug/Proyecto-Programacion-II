@@ -1,0 +1,136 @@
+@using System.Globalization
+@using FairPlay.Services
+@model FairPlay.ViewModels.CierreGruposViewModel
+@{
+    var t = Model.Torneo;
+    ViewData["Title"] = "Cerrar fase de grupos - " + t.Nombre;
+
+    // Promedio por partido con dos decimales: es lo que compara equipos de grupos distintos.
+    string Promedio(int total, int partidos) =>
+        ((decimal)total / Math.Max(partidos, 1)).ToString("0.00", CultureInfo.InvariantCulture);
+
+    // La siembra evita cruces del mismo grupo; si en algún caso no fuera posible, se avisa.
+    bool hayCruceDelMismoGrupo = Model.Cruces.Any(c => c.EquipoB is not null && c.EquipoA.IdGrupo == c.EquipoB.IdGrupo);
+}
+
+<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">Organizador</div>
+        <h1>Cerrar fase de grupos</h1>
+        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
+    </div>
+    <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tablas</a>
+</div>
+
+<div class="alert alert-info">
+    Esto es una <strong>vista previa</strong>: no se guarda nada hasta que confirmes. Al cerrar, los partidos de grupos
+    ya no se podrán cambiar. Podrás reabrir la fase de grupos solo mientras la eliminatoria no haya empezado.
+</div>
+
+<section class="fp-block">
+    <div class="fp-block__head">
+        <h2>Clasificados <span class="fp-count fp-count--plain">@Model.Clasificados.Count</span></h2>
+    </div>
+
+    <div class="fp-table-wrap">
+        <table class="table fp-table--sm align-middle">
+            <thead>
+                <tr>
+                    <th title="Posición con la que entra a la llave">Siembra</th>
+                    <th>Equipo</th>
+                    <th>Grupo</th>
+                    <th class="text-end" title="Puesto en su grupo">Puesto</th>
+                    <th class="text-end" title="Partidos jugados">PJ</th>
+                    <th class="text-end" title="Puntos">Pts</th>
+                    <th class="text-end" title="Puntos por partido">Pts/PJ</th>
+                    <th class="text-end" title="Diferencia de gol por partido">DG/PJ</th>
+                    <th class="text-end" title="Goles a favor por partido">GF/PJ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Clasificados)
+                {
+                    <tr>
+                        <td class="fp-num fw-bold">@c.Siembra</td>
+                        <td>
+                            <img src="@Url.UrlEscudo(c.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                            <span class="fw-semibold">@c.NombreEquipo</span>
+                            @if (c.FueReubicado)
+                            {
+                                <div class="text-muted small">Cambió de lugar para evitar un cruce del mismo grupo.</div>
+                            }
+                        </td>
+                        <td class="text-nowrap">@c.NombreGrupo</td>
+                        <td class="text-end fp-num">@(c.Puesto).º</td>
+                        <td class="text-end fp-num">@c.Pj</td>
+                        <td class="text-end fp-num">@c.Puntos</td>
+                        <td class="text-end fp-num">@Promedio(c.Puntos, c.Pj)</td>
+                        <td class="text-end fp-num">@Promedio(c.Dg, c.Pj)</td>
+                        <td class="text-end fp-num">@Promedio(c.Gf, c.Pj)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-muted small mt-2 mb-0">
+        Orden de siembra: primero todos los 1.º, después los 2.º, y así sucesivamente. Dentro de cada puesto: puntos,
+        diferencia de gol y goles a favor <strong>por partido</strong> y, al final, la posición del sorteo.
+    </p>
+</section>
+
+<section class="fp-panel">
+    <h2 class="fp-section-title">Primera ronda: @Model.NombreRonda</h2>
+
+    @if (hayCruceDelMismoGrupo)
+    {
+        <div class="alert alert-warning">No fue posible evitar todos los cruces entre equipos del mismo grupo.</div>
+    }
+
+    <ol class="mb-0">
+        @foreach (var cruce in Model.Cruces)
+        {
+            <li class="mb-1">
+                <strong>@cruce.EquipoA.NombreEquipo</strong>
+                <span class="text-muted small">(siembra @cruce.EquipoA.Siembra)</span>
+
+                @if (cruce.EquipoB is { } rival)
+                {
+                    <span class="mx-1">vs</span>
+                    <strong>@rival.NombreEquipo</strong>
+                    <span class="text-muted small">(siembra @rival.Siembra)</span>
+                }
+                else
+                {
+                    <span class="fp-badge fp-badge--aprobado ms-2">Pasa directo</span>
+                }
+            </li>
+        }
+    </ol>
+</section>
+
+<section class="fp-panel">
+    <h2 class="fp-section-title">Confirmar</h2>
+
+    <form asp-action="Cerrar" asp-route-codigoTorneo="@t.Codigo" method="post"
+          onsubmit="return confirm('¿Cerrar la fase de grupos y crear la eliminatoria?');">
+        @* La firma resume quiénes clasifican: si algo cambia antes de confirmar, el servicio no cierra nada. *@
+        <input type="hidden" name="firma" value="@Model.Firma" />
+
+        <div class="form-check">
+            @* El checkbox va ANTES del hidden: si está marcado, llega "true" primero y se usa ese valor. *@
+            <input type="checkbox" class="form-check-input" id="idaYVuelta" name="idaYVuelta" value="true" />
+            <input type="hidden" name="idaYVuelta" value="false" />
+            <label class="form-check-label" for="idaYVuelta">
+                Eliminatoria a ida y vuelta (la final es siempre a partido único)
+            </label>
+        </div>
+
+        <div class="fp-form-actions">
+            <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Cerrar grupos y crear la eliminatoria</button>
+        </div>
+    </form>
+</section>

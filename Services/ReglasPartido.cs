@@ -90,7 +90,8 @@ public static class ReglasPartido
     public static IReadOnlyList<EstadoPartido> TransicionesDisponibles(
         Partido partido, EstadoTorneo estadoTorneo, bool esOrganizador, bool esArbitro)
     {
-        if (partido.EsDescanso)
+        // Grupos + Copa: cerrada la fase de grupos, sus partidos ya no cambian de estado.
+        if (partido.EsDescanso || ReglasGrupos.PartidoBloqueado(partido))
         {
             return Array.Empty<EstadoPartido>();
         }

@@ -312,6 +312,12 @@ public class ServicioPartidos : IServicioPartidos
             return ResultadoServicio<Partido>.Invalido(string.Empty, "El torneo ya finalizó; no se pueden cambiar sus partidos.");
         }
 
+        // Grupos + Copa: la eliminatoria se armó con estos resultados, así que ya no se tocan.
+        if (ReglasGrupos.PartidoBloqueado(partido))
+        {
+            return ResultadoServicio<Partido>.Invalido(string.Empty, ReglasGrupos.MensajePartidoBloqueado);
+        }
+
         var estadoAnterior = partido.Estado;
 
         if (estadoAnterior == nuevoEstado)

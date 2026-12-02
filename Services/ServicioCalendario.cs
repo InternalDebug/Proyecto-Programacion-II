@@ -91,11 +91,29 @@ public class ServicioCalendario : IServicioCalendario
             generales.Add($"Se necesitan al menos {minimoEquipos} equipos aprobados para este formato (hay {aprobados.Count}).");
         }
 
-        return ResultadoServicio<PreparacionCalendario>.Correcto(
-            new PreparacionCalendario(torneo, esRegeneracion, idaYVuelta, filas, pendientes, generales));
+        var preparacion = new PreparacionCalendario(torneo, esRegeneracion, idaYVuelta, filas, pendientes, generales);
+
+        if (torneo.Formato == FormatoTorneo.GruposCopa)
+        {
+            // Al regenerar se propone la configuración actual; la primera vez, una sugerida.
+            var configuracion = (esRegeneracion ? await ConfiguracionActualAsync(torneo.IdTorneo) : null)
+                ?? ReglasGrupos.ConfiguracionSugerida(aprobados.Count);
+
+            preparacion = preparacion with
+            {
+                Equipos = filas
+                    .Select((fila, indice) => fila with { Grupo = ReglasGrupos.GrupoParaIndice(indice, configuracion.NumeroGrupos) })
+                    .ToList(),
+                Grupos = configuracion,
+                MaxGrupos = ReglasGrupos.MaxGrupos(aprobados.Count)
+            };
+        }
+
+        return ResultadoServicio<PreparacionCalendario>.Correcto(preparacion);
     }
 
-    public async Task<ResultadoServicio<PreparacionCalendario>> SortearAsync(int idUsuario, string? codigoTorneo)
+    public async Task<ResultadoServicio<PreparacionCalendario>> SortearAsync(
+        int idUsuario, string? codigoTorneo, int? numeroGrupos = null)
     {
         var resultado = await PrepararAsync(idUsuario, codigoTorneo);
 
@@ -114,6 +132,22 @@ public class ServicioCalendario : IServicioCalendario
             .Select((e, indice) => e with { Posicion = indice + 1 })
             .ToList();
 
+        if (preparacion.Grupos is { } configuracion)
+        {
+            // Se usa la cantidad de grupos que escribió el organizador, ajustada a lo que permiten los equipos.
+            int grupos = Math.Clamp(
+                numeroGrupos ?? configuracion.NumeroGrupos,
+                ReglasGrupos.MinGrupos,
+                Math.Max(ReglasGrupos.MinGrupos, preparacion.MaxGrupos));
+
+            // Las posiciones ya son al azar: repartirlas una a una deja grupos sorteados y parejos.
+            conPosicion = conPosicion
+                .Select((e, indice) => e with { Grupo = ReglasGrupos.GrupoParaIndice(indice, grupos) })
+                .ToList();
+
+            preparacion = preparacion with { Grupos = configuracion with { NumeroGrupos = grupos } };
+        }
+
         return ResultadoServicio<PreparacionCalendario>.Correcto(preparacion with { Equipos = conPosicion });
     }
 
@@ -122,7 +156,8 @@ public class ServicioCalendario : IServicioCalendario
     // ------------------------------------------------------------------
 
     public async Task<ResultadoServicio<ResumenInicio>> IniciarAsync(
-        int idUsuario, string? codigoTorneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones)
+        int idUsuario, string? codigoTorneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones,
+        ConfiguracionGrupos? grupos = null)
     {
         var codigo = ReglasEquipo.NormalizarCodigo(codigoTorneo);
 
@@ -184,6 +219,20 @@ public class ServicioCalendario : IServicioCalendario
                 $"El sorteo no es válido: cada equipo aprobado debe tener una posición distinta del 1 al {aprobados.Count}.");
         }
 
+        // Grupos + Copa: además, la cantidad de grupos, de clasificados y el reparto de equipos.
+        if (torneo.Formato == FormatoTorneo.GruposCopa)
+        {
+            var errorGrupos = grupos is null
+                ? "Indica cuántos grupos habrá y cuántos equipos clasifican de cada uno."
+                : ReglasGrupos.ValidarConfiguracion(aprobados.Count, grupos)
+                    ?? ReglasGrupos.ValidarReparto(posiciones, grupos.NumeroGrupos);
+
+            if (errorGrupos is not null)
+            {
+                return ResultadoServicio<ResumenInicio>.Invalido(string.Empty, errorGrupos);
+            }
+        }
+
         // 4) EFECTOS: se arma todo en memoria y se guarda de una vez.
         var orden = posiciones.OrderBy(p => p.Posicion).Select(p => p.IdEquipo).ToList();
 
@@ -201,10 +250,14 @@ public class ServicioCalendario : IServicioCalendario
 
         // La fase y todo lo que cuelga de ella (participantes, rondas, cruces y partidos) se arma en memoria.
         // Liga -> jornadas todos contra todos. Copa -> llave de eliminación directa.
-        // (Grupos + Copa y Suizo no llegan hasta aquí: ComprobarEstadoAsync ya los rechazó.)
-        var construida = torneo.Formato == FormatoTorneo.Copa
-            ? ConstruirFaseCopa(torneo, orden, idaYVuelta, posiciones)
-            : ConstruirFaseLiga(torneo, orden, idaYVuelta, posiciones);
+        // Grupos + Copa -> solo la fase de grupos; la llave se crea al cerrarla (ServicioGrupos).
+        // (El Suizo no llega hasta aquí: ComprobarEstadoAsync ya lo rechazó.)
+        var construida = torneo.Formato switch
+        {
+            FormatoTorneo.Copa => ConstruirFaseCopa(torneo, orden, idaYVuelta),
+            FormatoTorneo.GruposCopa => ConstruirFaseGrupos(torneo, idaYVuelta, posiciones, grupos!),
+            _ => ConstruirFaseLiga(torneo, orden, idaYVuelta, posiciones)
+        };
 
         _contexto.Fases.Add(construida.Fase);
 
@@ -239,7 +292,8 @@ public class ServicioCalendario : IServicioCalendario
                 construida.Partidos,
                 construida.Descansos,
                 pendientes.Count,
-                construida.PasanDirecto));
+                construida.PasanDirecto,
+                construida.Fase.Grupos.Count));
     }
 
     // ------------------------------------------------------------------
@@ -273,22 +327,7 @@ public class ServicioCalendario : IServicioCalendario
 
         foreach (var jornada in jornadas)
         {
-            var ronda = new Ronda { Numero = jornada.Numero, Nombre = $"Jornada {jornada.Numero}" };
-
-            foreach (var emparejamiento in jornada.Partidos)
-            {
-                bool descansa = emparejamiento.IdVisitante is null;
-
-                // Un descanso se guarda 'Finalizado' y sin marcador (así lo exige el modelo de datos).
-                ronda.Partidos.Add(new Partido
-                {
-                    IdLocal = emparejamiento.IdLocal,
-                    IdVisitante = emparejamiento.IdVisitante,
-                    Estado = descansa ? EstadoPartido.Finalizado : EstadoPartido.Programado
-                });
-            }
-
-            fase.Rondas.Add(ronda);
+            fase.Rondas.Add(CrearJornada(jornada));
         }
 
         int partidos = jornadas.Sum(j => j.Partidos.Count(p => p.IdVisitante is not null));
@@ -297,90 +336,99 @@ public class ServicioCalendario : IServicioCalendario
         return new FaseConstruida(fase, jornadas.Count, partidos, descansos, 0);
     }
 
-    /// <summary>
-    /// Copa (eliminación directa): una fase "Eliminatoria" con una ronda por etapa (cuartos, semifinales, final...)
-    /// y un cruce por enfrentamiento. Todos los cruces se crean ya, enlazados entre sí (cruce siguiente), pero
-    /// los PARTIDOS solo se crean para los cruces cuyos dos equipos ya se conocen: los de la primera ronda y los
-    /// de la segunda cuando dos equipos pasaron directo (bye). Los demás nacen cuando avanza el ganador
-    /// (ServicioEliminatoria). La final es siempre a partido único, aunque la fase sea de ida y vuelta.
-    /// </summary>
-    private static FaseConstruida ConstruirFaseCopa(
-        Torneo torneo, IReadOnlyList<int> orden, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones)
+    /// <summary>Una jornada (ronda) con sus partidos. La usan la Liga y cada grupo de Grupos + Copa.</summary>
+    private static Ronda CrearJornada(JornadaLiga jornada)
     {
-        var llave = GeneradorLlave.Generar(orden);
+        var ronda = new Ronda { Numero = jornada.Numero, Nombre = $"Jornada {jornada.Numero}" };
 
+        foreach (var emparejamiento in jornada.Partidos)
+        {
+            bool descansa = emparejamiento.IdVisitante is null;
+
+            // Un descanso se guarda 'Finalizado' y sin marcador (así lo exige el modelo de datos).
+            ronda.Partidos.Add(new Partido
+            {
+                IdLocal = emparejamiento.IdLocal,
+                IdVisitante = emparejamiento.IdVisitante,
+                Estado = descansa ? EstadoPartido.Finalizado : EstadoPartido.Programado
+            });
+        }
+
+        return ronda;
+    }
+
+    /// <summary>
+    /// Grupos + Copa (fase 1): una fase de tipo Liga con varios grupos. Cada grupo tiene sus propios
+    /// participantes y sus jornadas todos contra todos (la numeración de jornadas empieza en 1 en cada grupo).
+    /// Se asigna el OBJETO grupo (no su id, que todavía no existe): EF guarda primero los grupos y después
+    /// rellena id_grupo en los participantes y las rondas.
+    /// </summary>
+    private static FaseConstruida ConstruirFaseGrupos(
+        Torneo torneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones, ConfiguracionGrupos configuracion)
+    {
         var fase = new Fase
         {
             IdTorneo = torneo.IdTorneo,
             Orden = 1,
-            Nombre = "Eliminatoria",
-            Tipo = TipoFase.Eliminatoria,
+            Nombre = "Fase de grupos",
+            Tipo = TipoFase.Liga,
             IdaYVuelta = idaYVuelta,
+            ClasificanPorGrupo = configuracion.ClasificanPorGrupo,
             Estado = EstadoFase.EnCurso
         };
 
-        // La semilla guarda la posición del sorteo.
-        foreach (var posicion in posiciones)
-        {
-            fase.Participantes.Add(new ParticipanteFase { IdEquipo = posicion.IdEquipo, Semilla = posicion.Posicion });
-        }
-
-        // Cruces de cada ronda, en orden de posición: sirven para enlazar cada cruce con el de la ronda siguiente.
-        var crucesPorRonda = new List<List<Cruce>>();
+        int rondas = 0;
         int partidos = 0;
-        int pasanDirecto = 0;
+        int descansos = 0;
 
-        for (int r = 0; r < llave.Count; r++)
+        for (int numero = 1; numero <= configuracion.NumeroGrupos; numero++)
         {
-            var generada = llave[r];
-            var ronda = new Ronda { Numero = generada.Numero, Nombre = generada.Nombre };
-            var cruces = new List<Cruce>();
+            var grupo = new Grupo { Nombre = ReglasGrupos.NombreGrupo(numero) };
+            fase.Grupos.Add(grupo);
 
-            // La final (última ronda) es siempre a partido único.
-            bool esFinal = r == llave.Count - 1;
-            bool dosPartidos = idaYVuelta && !esFinal;
+            var miembros = posiciones
+                .Where(p => p.Grupo == numero)
+                .OrderBy(p => p.Posicion)
+                .ToList();
 
-            foreach (var c in generada.Cruces)
+            // La semilla guarda la posición del sorteo: es el último criterio de desempate.
+            foreach (var miembro in miembros)
             {
-                var cruce = new Cruce { Posicion = c.Posicion, IdEquipoA = c.IdEquipoA, IdEquipoB = c.IdEquipoB };
-
-                if (c.PasaDirecto)
+                fase.Participantes.Add(new ParticipanteFase
                 {
-                    // Bye: sin rival, el equipo A ya es el ganador y avanza solo (no se crea partido).
-                    cruce.IdGanador = c.IdEquipoA;
-                    pasanDirecto++;
-                }
-
-                ronda.Cruces.Add(cruce);
-                cruces.Add(cruce);
-
-                if (c.IdEquipoA.HasValue && c.IdEquipoB.HasValue)
-                {
-                    foreach (var partido in ReglasEliminatoria.PartidosDelCruce(c.IdEquipoA.Value, c.IdEquipoB.Value, dosPartidos))
-                    {
-                        // El partido cuelga de la ronda y del cruce; EF rellena id_ronda e id_cruce al guardar.
-                        ronda.Partidos.Add(partido);
-                        cruce.Partidos.Add(partido);
-                        partidos++;
-                    }
-                }
+                    IdEquipo = miembro.IdEquipo,
+                    Semilla = miembro.Posicion,
+                    Grupo = grupo
+                });
             }
 
-            fase.Rondas.Add(ronda);
-            crucesPorRonda.Add(cruces);
-        }
+            var jornadas = GeneradorLiga.Generar(miembros.Select(m => m.IdEquipo).ToList(), idaYVuelta);
 
-        // Enlace del cuadro: el cruce de índice i avanza al cruce de índice i / 2 de la ronda siguiente
-        // (posición p -> posición (p + 1) / 2; el índice empieza en 0).
-        for (int r = 0; r < crucesPorRonda.Count - 1; r++)
-        {
-            for (int i = 0; i < crucesPorRonda[r].Count; i++)
+            foreach (var jornada in jornadas)
             {
-                crucesPorRonda[r][i].CruceSiguiente = crucesPorRonda[r + 1][i / 2];
+                var ronda = CrearJornada(jornada);
+                ronda.Grupo = grupo;
+                fase.Rondas.Add(ronda);
             }
+
+            rondas += jornadas.Count;
+            partidos += jornadas.Sum(j => j.Partidos.Count(p => p.IdVisitante is not null));
+            descansos += jornadas.Sum(j => j.Partidos.Count(p => p.IdVisitante is null));
         }
 
-        return new FaseConstruida(fase, llave.Count, partidos, 0, pasanDirecto);
+        return new FaseConstruida(fase, rondas, partidos, descansos, 0);
+    }
+
+    /// <summary>
+    /// Copa (eliminación directa): la fase 1 es directamente la llave. El armado está en FabricaEliminatoria
+    /// porque Grupos + Copa lo reutiliza para su fase 2.
+    /// </summary>
+    private static FaseConstruida ConstruirFaseCopa(Torneo torneo, IReadOnlyList<int> orden, bool idaYVuelta)
+    {
+        var eliminatoria = FabricaEliminatoria.Crear(torneo.IdTorneo, 1, orden, idaYVuelta);
+
+        return new FaseConstruida(
+            eliminatoria.Fase, eliminatoria.Rondas, eliminatoria.Partidos, 0, eliminatoria.PasanDirecto);
     }
 
     // ------------------------------------------------------------------
@@ -415,7 +463,8 @@ public class ServicioCalendario : IServicioCalendario
                 r.FechaInicio,
                 r.Fase!.Nombre,
                 r.Partidos.Count(p => p.IdVisitante != null),
-                r.Partidos.Count(p => p.IdVisitante == null)))
+                r.Partidos.Count(p => p.IdVisitante == null),
+                r.Grupo != null ? r.Grupo.Nombre : null))
             .ToListAsync();
 
         // ¿Se puede regenerar? Solo en curso, con un formato disponible y sin partidos jugados.
@@ -499,6 +548,19 @@ public class ServicioCalendario : IServicioCalendario
     // Métodos auxiliares privados
     // ------------------------------------------------------------------
 
+    /// <summary>Grupos y clasificados del calendario que ya existe (null si todavía no hay grupos).</summary>
+    private async Task<ConfiguracionGrupos?> ConfiguracionActualAsync(int idTorneo)
+    {
+        var actual = await _contexto.Fases
+            .Where(f => f.IdTorneo == idTorneo && f.Tipo == TipoFase.Liga)
+            .Select(f => new { Grupos = f.Grupos.Count, f.ClasificanPorGrupo })
+            .FirstOrDefaultAsync();
+
+        return actual is { Grupos: > 0, ClasificanPorGrupo: int clasifican }
+            ? new ConfiguracionGrupos(actual.Grupos, clasifican)
+            : null;
+    }
+
     /// <summary>
     /// Decide si el torneo está en un estado desde el que se puede preparar/generar el calendario.
     /// Devuelve (mensaje de error o null, true si es una REGENERACIÓN de un torneo ya en curso).
@@ -508,7 +570,7 @@ public class ServicioCalendario : IServicioCalendario
         if (!ReglasCalendario.FormatoDisponible(torneo.Formato))
         {
             return ($"El calendario del formato \"{ReglasCalendario.NombreFormato(torneo.Formato)}\" todavía no está disponible. "
-                    + "Por ahora solo se puede iniciar un torneo de tipo Liga o Copa.", false);
+                    + "Por ahora se puede iniciar un torneo de tipo Liga, Copa o Grupos + Copa.", false);
         }
 
         switch (torneo.Estado)

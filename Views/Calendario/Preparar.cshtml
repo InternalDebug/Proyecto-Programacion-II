@@ -5,6 +5,13 @@
     var t = Model.Torneo;
     var regenerar = Model.EsRegeneracion;
     bool esCopa = t.Formato == FormatoTorneo.Copa; // Copa = eliminación directa; Liga = todos contra todos
+    bool conGrupos = t.Formato == FormatoTorneo.GruposCopa; // primero grupos y después eliminatoria
+
+    // Opciones del selector de grupo de cada equipo (como máximo hay una letra por grupo: A a Z).
+    int opcionesGrupo = Math.Clamp(
+        Math.Max(Model.MaxGrupos, Model.NumeroGrupos ?? 0),
+        ReglasGrupos.MinGrupos,
+        ReglasGrupos.MaxGruposConLetra);
     ViewData["Title"] = (regenerar ? "Regenerar calendario" : "Iniciar torneo") + " - " + t.Nombre;
 
     // Texto del cuadro de confirmación (se calcula aquí para no mezclar comillas dentro del atributo onclick).
@@ -28,7 +35,7 @@
     @if (regenerar)
     {
         <p class="mb-2">
-            Se <strong>borrará el calendario actual</strong> (@(esCopa ? "llave, " : "jornadas, ")partidos, fechas y árbitros designados) y se generará uno nuevo
+            Se <strong>borrará el calendario actual</strong> (@(esCopa ? "llave, " : conGrupos ? "grupos, jornadas, " : "jornadas, ")partidos, fechas y árbitros designados) y se generará uno nuevo
             con el sorteo que dejes aquí. Solo es posible porque todavía no se jugó ningún partido.
         </p>
     }
@@ -36,7 +43,19 @@
     {
         <p class="mb-2">
             Al iniciar, el torneo pasará a <strong>En curso</strong>, se cerrarán las inscripciones y se generará
-            @(esCopa ? "la llave de eliminación directa." : "el calendario de la liga (todos contra todos).")
+            @(esCopa ? "la llave de eliminación directa."
+              : conGrupos ? "la fase de grupos (todos contra todos dentro de cada grupo). La eliminatoria se crea cuando cierres los grupos."
+              : "el calendario de la liga (todos contra todos).")
+        </p>
+    }
+
+    @if (conGrupos)
+    {
+        <p class="mb-2">
+            Reglas de los grupos: al menos <strong>@ReglasGrupos.MinEquiposTotal equipos</strong>,
+            <strong>@ReglasGrupos.MinGrupos grupos</strong> de <strong>@ReglasGrupos.MinEquiposPorGrupo o más</strong> equipos,
+            <strong>@ReglasGrupos.MinClasificadosTotal clasificados</strong> en total y al menos un eliminado en cada grupo.
+            Entre el grupo más grande y el más pequeño puede haber como máximo un equipo de diferencia.
         </p>
     }
 
@@ -67,6 +86,26 @@
 
         <section class="fp-panel">
             <h2 class="fp-section-title">Sorteo</h2>
+
+            @if (conGrupos)
+            {
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label for="numeroGrupos" class="form-label">Número de grupos</label>
+                        <input type="number" id="numeroGrupos" name="NumeroGrupos" value="@Model.NumeroGrupos"
+                               min="@ReglasGrupos.MinGrupos" max="@Math.Max(Model.MaxGrupos, ReglasGrupos.MinGrupos)"
+                               class="form-control" required />
+                        <div class="form-text">Si lo cambias, pulsa "Sortear al azar" para repartir otra vez.</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="clasificanPorGrupo" class="form-label">Clasifican por grupo</label>
+                        <input type="number" id="clasificanPorGrupo" name="ClasificanPorGrupo" value="@Model.ClasificanPorGrupo"
+                               min="1" class="form-control" required />
+                        <div class="form-text">Los primeros de cada tabla pasan a la eliminatoria.</div>
+                    </div>
+                </div>
+            }
+
             <p class="text-muted small">
                 @if (esCopa)
                 {
@@ -74,6 +113,13 @@
                         La <strong>posición</strong> (semilla) decide los cruces: la 1 enfrenta a la última y la 2 a la penúltima, y la 1 y la 2
                         solo pueden verse en la final. Si el número de equipos no es potencia de 2, las <strong>mejores posiciones pasan directo</strong>
                         a la siguiente ronda.
+                    </text>
+                }
+                else if (conGrupos)
+                {
+                    <text>
+                        Puedes cambiar el <strong>grupo</strong> de cualquier equipo. La <strong>posición</strong> decide el orden de los
+                        emparejamientos dentro de cada grupo y es el último criterio de desempate.
                     </text>
                 }
                 else
@@ -90,6 +136,10 @@
                         <tr>
                             <th style="width: 120px;">Posición</th>
                             <th>Equipo</th>
+                            @if (conGrupos)
+                            {
+                                <th style="width: 170px;">Grupo</th>
+                            }
                             <th class="text-end">Jugadores</th>
                             <th>Requisitos</th>
                         </tr>
@@ -106,6 +156,17 @@
                                            aria-label="Posición de @e.Nombre" />
                                 </td>
                                 <td class="fw-semibold">@e.Nombre</td>
+                                @if (conGrupos)
+                                {
+                                    <td>
+                                        <select name="Posiciones[@(i)].Grupo" class="form-select form-select-sm" aria-label="Grupo de @e.Nombre">
+                                            @for (int g = 1; g <= opcionesGrupo; g++)
+                                            {
+                                                <option value="@g" selected="@(g == e.Grupo)">@ReglasGrupos.NombreGrupo(g)</option>
+                                            }
+                                        </select>
+                                    </td>
+                                }
                                 <td class="text-end fp-num">@e.Jugadores</td>
                                 <td>
                                     @if (e.Problemas.Count == 0)
@@ -135,7 +196,9 @@
                 <label class="form-check-label" for="idaYVuelta">
                     @(esCopa
                         ? "Ida y vuelta (cada cruce se juega a dos partidos; la final es siempre a partido único)"
-                        : "Ida y vuelta (cada equipo juega dos veces contra cada rival)")
+                        : conGrupos
+                            ? "Ida y vuelta en la fase de grupos (la de la eliminatoria se elige al cerrarla)"
+                            : "Ida y vuelta (cada equipo juega dos veces contra cada rival)")
                 </label>
             </div>
 

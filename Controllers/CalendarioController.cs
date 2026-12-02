@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace FairPlay.Controllers;
 
 /// <summary>
-/// Calendario de un torneo (Paso 6, entregas A, B y C): iniciar el torneo generando la Liga o la llave de la
-/// Copa, regenerarlos mientras no se haya jugado nada y editar el nombre y la fecha de las jornadas (rondas).
+/// Calendario de un torneo (Paso 6, entregas A a D): iniciar el torneo generando la Liga, la llave de la
+/// Copa o la fase de grupos de Grupos + Copa, regenerarlos mientras no se haya jugado nada y editar el nombre y la fecha de las jornadas (rondas).
 /// Controlador "delgado": llama al servicio y traduce el resultado a una respuesta HTTP.
 ///
 /// Rutas (el torneo se identifica por su CÓDIGO). TODAS son solo para el organizador:
@@ -88,9 +88,9 @@ public class CalendarioController : ControladorBase
     // editando los números a mano antes de confirmar.
     [HttpPost("Torneos/{codigoTorneo}/Calendario/Sortear")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Sortear(string codigoTorneo, bool idaYVuelta)
+    public async Task<IActionResult> Sortear(string codigoTorneo, IniciarCalendarioFormViewModel formulario)
     {
-        var resultado = await _calendario.SortearAsync(IdUsuarioActual, codigoTorneo);
+        var resultado = await _calendario.SortearAsync(IdUsuarioActual, codigoTorneo, formulario.NumeroGrupos);
 
         var error = RespuestaDeError(resultado);
         if (error is not null)
@@ -108,7 +108,15 @@ public class CalendarioController : ControladorBase
         // que se acaban de ENVIAR (las posiciones viejas) en lugar de las nuevas del sorteo.
         ModelState.Clear();
 
-        return View("Preparar", PreparacionCalendarioViewModel.Desde(resultado.Valor!, idaYVuelta));
+        var modelo = PreparacionCalendarioViewModel.Desde(resultado.Valor!, formulario.IdaYVuelta);
+
+        // El sorteo no cambia cuántos clasifican: se conserva lo que el organizador había escrito.
+        if (modelo.NumeroGrupos.HasValue && formulario.ClasificanPorGrupo.HasValue)
+        {
+            modelo.ClasificanPorGrupo = formulario.ClasificanPorGrupo;
+        }
+
+        return View("Preparar", modelo);
     }
 
     // ------------------------------------------------------------------
@@ -121,10 +129,16 @@ public class CalendarioController : ControladorBase
     public async Task<IActionResult> Iniciar(string codigoTorneo, IniciarCalendarioFormViewModel formulario)
     {
         var posiciones = formulario.Posiciones
-            .Select(p => new PosicionEquipo(p.IdEquipo, p.Posicion))
+            .Select(p => new PosicionEquipo(p.IdEquipo, p.Posicion, p.Grupo))
             .ToList();
 
-        var resultado = await _calendario.IniciarAsync(IdUsuarioActual, codigoTorneo, formulario.IdaYVuelta, posiciones);
+        // Solo el formulario de Grupos + Copa envía estos dos campos; en Liga y Copa quedan en null.
+        var grupos = formulario.NumeroGrupos is int numero && formulario.ClasificanPorGrupo is int clasifican
+            ? new ConfiguracionGrupos(numero, clasifican)
+            : null;
+
+        var resultado = await _calendario.IniciarAsync(
+            IdUsuarioActual, codigoTorneo, formulario.IdaYVuelta, posiciones, grupos);
 
         var error = RespuestaDeError(resultado);
         if (error is not null)
@@ -152,6 +166,17 @@ public class CalendarioController : ControladorBase
             }
 
             mensaje += " Los partidos de las rondas siguientes se crean solos cuando se conocen sus equipos.";
+        }
+        else if (resumen.Torneo.Formato == FormatoTorneo.GruposCopa)
+        {
+            mensaje = $"Fase de grupos generada: {resumen.Grupos} grupos y {resumen.Partidos} partido(s).";
+
+            if (resumen.Descansos > 0)
+            {
+                mensaje += $" Hay {resumen.Descansos} descanso(s) en los grupos con número impar de equipos.";
+            }
+
+            mensaje += " La eliminatoria se crea cuando cierres la fase de grupos.";
         }
         else
         {
@@ -230,21 +255,33 @@ public class CalendarioController : ControladorBase
 
         var modelo = PreparacionCalendarioViewModel.Desde(resultado.Valor!, formulario.IdaYVuelta);
 
-        // Se conservan las posiciones enviadas (solo las de equipos que de verdad existen en el torneo).
+        // Se conservan las posiciones y grupos enviados (solo de equipos que de verdad existen en el torneo).
         var enviadas = formulario.Posiciones
             .GroupBy(p => p.IdEquipo)
-            .ToDictionary(g => g.Key, g => g.First().Posicion);
+            .ToDictionary(g => g.Key, g => g.First());
 
         foreach (var equipo in modelo.Equipos)
         {
-            if (enviadas.TryGetValue(equipo.IdEquipo, out var posicion))
+            if (enviadas.TryGetValue(equipo.IdEquipo, out var enviada))
             {
-                equipo.Posicion = posicion;
+                equipo.Posicion = enviada.Posicion;
+
+                if (modelo.NumeroGrupos.HasValue)
+                {
+                    equipo.Grupo = enviada.Grupo;
+                }
             }
         }
 
+        if (modelo.NumeroGrupos.HasValue)
+        {
+            modelo.NumeroGrupos = formulario.NumeroGrupos ?? modelo.NumeroGrupos;
+            modelo.ClasificanPorGrupo = formulario.ClasificanPorGrupo ?? modelo.ClasificanPorGrupo;
+        }
+
         modelo.Equipos = modelo.Equipos
-            .OrderBy(e => e.Posicion)
+            .OrderBy(e => e.Grupo)
+            .ThenBy(e => e.Posicion)
             .ThenBy(e => e.Nombre)
             .ToList();
 

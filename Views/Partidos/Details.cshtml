@@ -127,6 +127,15 @@
     </div>
 }
 
+@* ---------- Entrega D: cerrada la fase de grupos, sus partidos ya no cambian ---------- *@
+@if (Model.EsOrganizador && !p.EsDescanso && ReglasGrupos.PartidoBloqueado(p))
+{
+    <div class="alert alert-info mt-3">
+        @ReglasGrupos.MensajePartidoBloqueado
+        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">Ir al torneo</a>.
+    </div>
+}
+
 @* ---------- Botones de cambio de estado: solo los que ESTE usuario puede usar ---------- *@
 @if (Model.Transiciones.Count > 0)
 {

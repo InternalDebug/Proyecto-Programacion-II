@@ -117,11 +117,24 @@ public class ServicioPosiciones : IServicioPosiciones
                 var grupo = bloque.First().Grupo;
                 var titulo = grupo is null ? fase.Nombre : $"{fase.Nombre} · {grupo.Nombre}";
 
+                var ordenadas = ReglasPosiciones.Ordenar(filas, partidosDeLaFase, torneo);
+                int? cupos = grupo is null ? null : fase.ClasificanPorGrupo;
+
+                if (cupos is int cantidad)
+                {
+                    var clasificados = bloque.Where(p => p.Clasificado).Select(p => p.IdEquipo).ToHashSet();
+
+                    ordenadas = ReglasPosiciones.MarcarClasificacion(
+                        ordenadas, cantidad, fase.Estado == EstadoFase.Cerrada, clasificados);
+                }
+
                 tablas.Add(new TablaFase(
                     fase.IdFase,
                     bloque.Key,
                     titulo,
-                    ReglasPosiciones.Ordenar(filas, partidosDeLaFase, torneo)));
+                    ordenadas,
+                    grupo?.Nombre,
+                    cupos));
             }
         }
 

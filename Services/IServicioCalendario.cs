@@ -3,16 +3,19 @@ using FairPlay.Models;
 namespace FairPlay.Services;
 
 /// <summary>Un equipo aprobado en la pantalla de preparación, con su posición en el sorteo y sus problemas.</summary>
+/// <param name="Grupo">Grupo propuesto (1 = Grupo A). Es 0 en los formatos sin grupos.</param>
 public record EquipoPreparacion(
     int IdEquipo,
     string Nombre,
     int Jugadores,
     int Posicion,
-    IReadOnlyList<string> Problemas);
+    IReadOnlyList<string> Problemas,
+    int Grupo = 0);
 
 /// <summary>
 /// Todo lo que la pantalla "Preparar calendario" necesita mostrar.
 /// ProblemasGenerales: cosas que impiden iniciar y no son de un equipo concreto (por ejemplo, faltan equipos).
+/// Grupos y MaxGrupos solo se usan en Grupos + Copa (en los demás formatos son null y 0).
 /// </summary>
 public record PreparacionCalendario(
     Torneo Torneo,
@@ -20,16 +23,24 @@ public record PreparacionCalendario(
     bool IdaYVueltaActual,
     IReadOnlyList<EquipoPreparacion> Equipos,
     int PendientesARechazar,
-    IReadOnlyList<string> ProblemasGenerales);
+    IReadOnlyList<string> ProblemasGenerales,
+    ConfiguracionGrupos? Grupos = null,
+    int MaxGrupos = 0);
 
-/// <summary>Posición (semilla) elegida para un equipo en el sorteo: 1 = primero.</summary>
-public record PosicionEquipo(int IdEquipo, int Posicion);
+/// <summary>
+/// Posición (semilla) elegida para un equipo en el sorteo: 1 = primero.
+/// En Grupos + Copa, Grupo indica en qué grupo juega (1 = Grupo A).
+/// </summary>
+public record PosicionEquipo(int IdEquipo, int Posicion, int Grupo = 0);
 
 /// <summary>
 /// Resumen de lo que se generó al iniciar el torneo (para el mensaje de confirmación).
 /// En una Copa, Jornadas son las rondas de la llave y PasanDirecto los equipos que avanzan sin jugar (bye).
+/// En Grupos + Copa, Grupos es la cantidad de grupos y Jornadas suma las jornadas de todos ellos.
 /// </summary>
-public record ResumenInicio(Torneo Torneo, int Jornadas, int Partidos, int Descansos, int EquiposRechazados, int PasanDirecto = 0);
+public record ResumenInicio(
+    Torneo Torneo, int Jornadas, int Partidos, int Descansos, int EquiposRechazados,
+    int PasanDirecto = 0, int Grupos = 0);
 
 /// <summary>Una jornada en el panel de gestión del calendario.</summary>
 public record RondaGestion(
@@ -39,7 +50,8 @@ public record RondaGestion(
     DateOnly? FechaInicio,
     string NombreFase,
     int Partidos,
-    int Descansos);
+    int Descansos,
+    string? NombreGrupo);
 
 /// <summary>Datos del panel de gestión del calendario (solo organizador).</summary>
 public record CalendarioGestion(
@@ -49,7 +61,7 @@ public record CalendarioGestion(
     string? MotivoNoRegenerar);
 
 /// <summary>
-/// Lógica de negocio del calendario (Paso 6, entregas A, B y C: base común + Liga + Copa).
+/// Lógica de negocio del calendario (Paso 6, entregas A a D: base común + Liga + Copa + Grupos + Copa).
 /// Todas las operaciones son solo para el organizador del torneo (el torneo se identifica por su CÓDIGO).
 /// </summary>
 public interface IServicioCalendario
@@ -61,15 +73,20 @@ public interface IServicioCalendario
     /// </summary>
     Task<ResultadoServicio<PreparacionCalendario>> PrepararAsync(int idUsuario, string? codigoTorneo);
 
-    /// <summary>Igual que PrepararAsync, pero con las posiciones sorteadas al azar (no guarda nada).</summary>
-    Task<ResultadoServicio<PreparacionCalendario>> SortearAsync(int idUsuario, string? codigoTorneo);
+    /// <summary>
+    /// Igual que PrepararAsync, pero con las posiciones sorteadas al azar (no guarda nada).
+    /// En Grupos + Copa también reparte los equipos en "numeroGrupos" grupos parejos.
+    /// </summary>
+    Task<ResultadoServicio<PreparacionCalendario>> SortearAsync(int idUsuario, string? codigoTorneo, int? numeroGrupos = null);
 
     /// <summary>
     /// Inicia el torneo (o regenera el calendario): rechaza las solicitudes pendientes, pasa el torneo a EnCurso
     /// y crea la fase, los participantes, las jornadas y los partidos. Todo en una sola transacción.
+    /// "grupos" solo se usa (y es obligatorio) en Grupos + Copa.
     /// </summary>
     Task<ResultadoServicio<ResumenInicio>> IniciarAsync(
-        int idUsuario, string? codigoTorneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones);
+        int idUsuario, string? codigoTorneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones,
+        ConfiguracionGrupos? grupos = null);
 
     /// <summary>Panel de gestión: las jornadas del torneo y si se puede regenerar el calendario.</summary>
     Task<ResultadoServicio<CalendarioGestion>> ObtenerGestionAsync(int idUsuario, string? codigoTorneo);

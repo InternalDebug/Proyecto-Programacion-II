@@ -32,14 +32,19 @@ public class TorneosController : ControladorBase
     private readonly IServicioEquipos _equipos;
     private readonly IServicioPosiciones _posiciones; // Paso 7: campeón de la Liga
     private readonly IServicioCierre _cierre;         // Paso 7: botones de cierre y reapertura
+    private readonly IServicioEliminatoria _eliminatoria; // Entrega D: campeón de Copa y Grupos + Copa
+    private readonly IServicioGrupos _grupos;             // Entrega D: panel de la fase de grupos
 
     public TorneosController(
-        IServicioTorneos torneos, IServicioEquipos equipos, IServicioPosiciones posiciones, IServicioCierre cierre)
+        IServicioTorneos torneos, IServicioEquipos equipos, IServicioPosiciones posiciones, IServicioCierre cierre,
+        IServicioEliminatoria eliminatoria, IServicioGrupos grupos)
     {
         _torneos = torneos;
         _equipos = equipos;
         _posiciones = posiciones;
         _cierre = cierre;
+        _eliminatoria = eliminatoria;
+        _grupos = grupos;
     }
 
     // ------------------------------------------------------------------
@@ -122,8 +127,13 @@ public class TorneosController : ControladorBase
             omitirAviso = AvisoOmitido(idUsuario!.Value, ReglasTorneo.EstadoSiguiente(torneo.Estado));
         }
 
-        // Paso 7: el campeón lo ve cualquiera (el servicio devuelve null si el torneo no está Finalizado).
-        var campeon = await _posiciones.ObtenerCampeonAsync(torneo);
+        // El campeón lo ve cualquiera. Los dos servicios devuelven null si el torneo no está Finalizado:
+        // en Liga sale de la tabla; en Copa y Grupos + Copa, del ganador de la final.
+        var campeonLiga = await _posiciones.ObtenerCampeonAsync(torneo);
+        var campeon = campeonLiga?.NombreEquipo ?? await _eliminatoria.ObtenerNombreCampeonAsync(torneo);
+
+        // Cerrar y reabrir la fase de grupos es del organizador (null si el torneo no tiene grupos).
+        var faseGrupos = esOrganizador ? await _grupos.ObtenerEstadoAsync(torneo) : null;
 
         // Cerrar y reabrir son del organizador, y por ahora solo de la Liga.
         EstadoCierre? estadoCierre = null;
@@ -140,7 +150,8 @@ public class TorneosController : ControladorBase
             PuedeInscribir = puedeInscribir,
             OmitirAvisoCambioEstado = omitirAviso,
             Cierre = estadoCierre,
-            Campeon = campeon?.NombreEquipo
+            Campeon = campeon,
+            FaseGrupos = faseGrupos
         };
 
         return View(modelo);

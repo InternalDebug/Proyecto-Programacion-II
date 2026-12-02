@@ -17,6 +17,9 @@ public class EquipoPreparacionViewModel
 
     /// <summary>Lo que le falta al equipo para poder iniciar el torneo (vacía = equipo completo).</summary>
     public List<string> Problemas { get; set; } = new();
+
+    /// <summary>Solo en Grupos + Copa: grupo elegido (1 = Grupo A).</summary>
+    public int Grupo { get; set; }
 }
 
 /// <summary>Datos de la pantalla "Preparar calendario" (iniciar el torneo o regenerar el calendario).</summary>
@@ -37,6 +40,14 @@ public class PreparacionCalendarioViewModel
 
     public List<EquipoPreparacionViewModel> Equipos { get; set; } = new();
 
+    // --- Solo Grupos + Copa (en los demás formatos quedan en null y 0) ---
+
+    public int? NumeroGrupos { get; set; }
+
+    public int? ClasificanPorGrupo { get; set; }
+
+    public int MaxGrupos { get; set; }
+
     /// <summary>
     /// El botón "Iniciar" solo se ofrece si no hay ningún problema.
     /// (El servicio vuelve a comprobarlo: un POST puede enviarse a mano.)
@@ -46,6 +57,7 @@ public class PreparacionCalendarioViewModel
     /// <summary>
     /// Convierte el resultado del servicio en el modelo de la vista.
     /// Si se indica idaYVuelta se usa ese valor (lo que el organizador marcó) en lugar del actual.
+    /// En Grupos + Copa las filas se muestran ordenadas por grupo.
     /// </summary>
     public static PreparacionCalendarioViewModel Desde(PreparacionCalendario datos, bool? idaYVuelta = null) => new()
     {
@@ -54,14 +66,20 @@ public class PreparacionCalendarioViewModel
         IdaYVuelta = idaYVuelta ?? datos.IdaYVueltaActual,
         PendientesARechazar = datos.PendientesARechazar,
         ProblemasGenerales = datos.ProblemasGenerales.ToList(),
+        NumeroGrupos = datos.Grupos?.NumeroGrupos,
+        ClasificanPorGrupo = datos.Grupos?.ClasificanPorGrupo,
+        MaxGrupos = datos.MaxGrupos,
         Equipos = datos.Equipos
+            .OrderBy(e => e.Grupo) // sin grupos todos valen 0 y se conserva el orden por posición
+            .ThenBy(e => e.Posicion)
             .Select(e => new EquipoPreparacionViewModel
             {
                 IdEquipo = e.IdEquipo,
                 Nombre = e.Nombre,
                 Jugadores = e.Jugadores,
                 Posicion = e.Posicion,
-                Problemas = e.Problemas.ToList()
+                Problemas = e.Problemas.ToList(),
+                Grupo = e.Grupo
             })
             .ToList()
     };
@@ -73,6 +91,9 @@ public class PosicionEquipoFormViewModel
     public int IdEquipo { get; set; }
 
     public int Posicion { get; set; }
+
+    /// <summary>Solo en Grupos + Copa (campo Posiciones[0].Grupo).</summary>
+    public int Grupo { get; set; }
 }
 
 /// <summary>Lo que envía el formulario de la pantalla "Preparar calendario".</summary>
@@ -81,6 +102,12 @@ public class IniciarCalendarioFormViewModel
     public bool IdaYVuelta { get; set; }
 
     public List<PosicionEquipoFormViewModel> Posiciones { get; set; } = new();
+
+    /// <summary>Solo en Grupos + Copa.</summary>
+    public int? NumeroGrupos { get; set; }
+
+    /// <summary>Solo en Grupos + Copa.</summary>
+    public int? ClasificanPorGrupo { get; set; }
 }
 
 /// <summary>Datos del panel "Gestionar calendario" (solo organizador).</summary>

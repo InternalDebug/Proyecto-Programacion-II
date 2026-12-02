@@ -33,6 +33,9 @@ public class TorneoDetalleViewModel
     /// <summary>Botones de cierre y reapertura (Paso 7). Solo se llena para el organizador de una Liga.</summary>
     public EstadoCierre? Cierre { get; set; }
 
-    /// <summary>Nombre del campeón de la Liga. Solo tiene valor con el torneo Finalizado.</summary>
+    /// <summary>Nombre del campeón (Liga, Copa o Grupos + Copa). Solo tiene valor con el torneo Finalizado.</summary>
     public string? Campeon { get; set; }
+
+    /// <summary>Estado de la fase de grupos. Solo se llena para el organizador de un Grupos + Copa con grupos.</summary>
+    public EstadoFaseGrupos? FaseGrupos { get; set; }
 }

@@ -29,7 +29,10 @@
 {
     <div class="fp-empty">
         <div class="fp-empty__ball" aria-hidden="true"></div>
-        <p class="mb-0">Este torneo todavía no tiene eliminatoria. La llave se genera cuando el organizador inicia el torneo.</p>
+        <p class="mb-0">
+            Este torneo todavía no tiene eliminatoria. La llave se genera cuando el organizador
+            @(t.Formato == FormatoTorneo.GruposCopa ? "cierra la fase de grupos." : "inicia el torneo.")
+        </p>
     </div>
 }
 else
