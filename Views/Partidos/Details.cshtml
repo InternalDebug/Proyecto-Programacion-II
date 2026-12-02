@@ -127,11 +127,11 @@
     </div>
 }
 
-@* ---------- Entrega D: cerrada la fase de grupos, sus partidos ya no cambian ---------- *@
-@if (Model.EsOrganizador && !p.EsDescanso && ReglasGrupos.PartidoBloqueado(p))
+@* ---------- Entregas D y E: grupos cerrados o ronda suiza superada, el partido ya no cambia ---------- *@
+@if (Model.EsOrganizador && !p.EsDescanso && ReglasPartido.EstaBloqueado(p))
 {
     <div class="alert alert-info mt-3">
-        @ReglasGrupos.MensajePartidoBloqueado
+        @ReglasPartido.MensajeBloqueo(p)
         <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">Ir al torneo</a>.
     </div>
 }

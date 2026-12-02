@@ -22,11 +22,12 @@ public static class ReglasEvento
     ///   Árbitro del partido -> solo con el partido EnVivo.
     ///   Organizador         -> EnVivo y también Finalizado (para corregir errores).
     ///   Un descanso no tiene eventos, y con el torneo Finalizado nada se modifica.
-    ///   Grupos + Copa: cerrada la fase de grupos, los eventos de sus partidos tampoco.
+    ///   Grupos + Copa: cerrada la fase de grupos, los eventos de sus partidos tampoco. Suizo: igual con las
+    ///   rondas anteriores a la última generada.
     /// </summary>
     public static bool PuedeModificar(Partido partido, EstadoTorneo estadoTorneo, bool esOrganizador, bool esArbitro)
     {
-        if (partido.EsDescanso || estadoTorneo == EstadoTorneo.Finalizado || ReglasGrupos.PartidoBloqueado(partido))
+        if (partido.EsDescanso || estadoTorneo == EstadoTorneo.Finalizado || ReglasPartido.EstaBloqueado(partido))
         {
             return false;
         }
@@ -55,9 +56,9 @@ public static class ReglasEvento
             return "El torneo ya finalizó; no se pueden modificar los eventos de sus partidos.";
         }
 
-        if (ReglasGrupos.PartidoBloqueado(partido))
+        if (ReglasPartido.EstaBloqueado(partido))
         {
-            return ReglasGrupos.MensajePartidoBloqueado;
+            return ReglasPartido.MensajeBloqueo(partido);
         }
 
         if (partido.Estado == EstadoPartido.EnVivo)

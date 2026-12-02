@@ -33,11 +33,12 @@ public static class ReglasPosiciones
     public static bool FormatoConTabla(FormatoTorneo formato) => formato != FormatoTorneo.Copa;
 
     /// <summary>
-    /// El campeón se muestra solo con el torneo Finalizado. Por ahora solo la Liga lo decide con la tabla;
-    /// el Sistema Suizo se agregará en su entrega.
+    /// El campeón se muestra solo con el torneo Finalizado. La Liga y el Sistema Suizo lo deciden con la tabla
+    /// (el primero); la Copa y Grupos + Copa, con la final.
     /// </summary>
     public static bool HayCampeonPorTabla(Torneo torneo) =>
-        torneo.Formato == FormatoTorneo.Liga && torneo.Estado == EstadoTorneo.Finalizado;
+        (torneo.Formato == FormatoTorneo.Liga || torneo.Formato == FormatoTorneo.Suizo)
+        && torneo.Estado == EstadoTorneo.Finalizado;
 
     // ------------------------------------------------------------------
     // Orden de la tabla

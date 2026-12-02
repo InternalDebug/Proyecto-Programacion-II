@@ -29,6 +29,11 @@
             <a asp-controller="Eliminatoria" asp-action="Llave" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver llave</a>
         }
 
+        @if (t.Formato == FormatoTorneo.Suizo)
+        {
+            <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tabla</a>
+        }
+
         @if (Model.PuedeRegenerar)
         {
             <a asp-action="Preparar" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-danger">Regenerar calendario</a>
@@ -51,7 +56,7 @@
 else
 {
     <p class="text-muted">
-        Puedes cambiar el nombre de cada @(t.Formato == FormatoTorneo.Copa ? "ronda" : conGrupos ? "jornada o ronda" : "jornada") y ponerle una fecha de inicio (opcional).
+        Puedes cambiar el nombre de cada @(t.Formato == FormatoTorneo.Copa || t.Formato == FormatoTorneo.Suizo ? "ronda" : conGrupos ? "jornada o ronda" : "jornada") y ponerle una fecha de inicio (opcional).
         La fecha y la hora de cada partido se fijan en el detalle del partido.
     </p>
 

@@ -23,7 +23,8 @@ public class ServicioCierre : IServicioCierre
     public async Task<EstadoCierre> ObtenerEstadoAsync(Torneo torneo)
     {
         var (partidos, pendientes) = await ContarPartidosAsync(torneo.IdTorneo);
-        var motivo = ReglasCierre.MotivoNoCerrar(torneo, partidos, pendientes);
+        var (rondas, numRondas) = await ContarRondasSuizoAsync(torneo);
+        var motivo = ReglasCierre.MotivoNoCerrar(torneo, partidos, pendientes, rondas, numRondas);
 
         return new EstadoCierre(motivo is null, ReglasCierre.PuedeReabrir(torneo), motivo);
     }
@@ -49,7 +50,8 @@ public class ServicioCierre : IServicioCierre
 
         // 2) ESTADO Y DATOS: formato, torneo En curso y todos los partidos finalizados.
         var (partidos, pendientes) = await ContarPartidosAsync(torneo.IdTorneo);
-        var motivo = ReglasCierre.MotivoNoCerrar(torneo, partidos, pendientes);
+        var (rondas, numRondas) = await ContarRondasSuizoAsync(torneo);
+        var motivo = ReglasCierre.MotivoNoCerrar(torneo, partidos, pendientes, rondas, numRondas);
 
         if (motivo is not null)
         {
@@ -103,7 +105,7 @@ public class ServicioCierre : IServicioCierre
         {
             return ResultadoServicio<Torneo>.Invalido(
                 string.Empty,
-                "Este torneo no se puede reabrir desde aquí: solo una Liga finalizada.");
+                "Este torneo no se puede reabrir desde aquí: solo una Liga o un Sistema Suizo finalizados.");
         }
 
         // Los partidos NO cambian: siguen Finalizados hasta que el organizador reabra el que quiera corregir.
@@ -139,6 +141,26 @@ public class ServicioCierre : IServicioCierre
         return _contexto.Torneos
             .Include(t => t.Fases)
             .FirstOrDefaultAsync(t => t.Codigo == codigo);
+    }
+
+    /// <summary>
+    /// Sistema Suizo: cuántas rondas se generaron y cuántas debe tener el torneo. En los demás formatos (0, 0),
+    /// así que la regla de "faltan rondas" no se aplica.
+    /// </summary>
+    private async Task<(int Generadas, int Total)> ContarRondasSuizoAsync(Torneo torneo)
+    {
+        if (torneo.Formato != FormatoTorneo.Suizo)
+        {
+            return (0, 0);
+        }
+
+        var fase = await _contexto.Fases
+            .AsNoTracking()
+            .Where(f => f.IdTorneo == torneo.IdTorneo && f.Tipo == TipoFase.Suizo)
+            .Select(f => new { f.NumRondas, Generadas = f.Rondas.Count })
+            .FirstOrDefaultAsync();
+
+        return fase is null ? (0, 0) : (fase.Generadas, fase.NumRondas ?? 0);
     }
 
     /// <summary>Cuántos partidos con rival tiene el torneo y cuántos todavía no están Finalizados.</summary>

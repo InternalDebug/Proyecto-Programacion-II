@@ -34,10 +34,11 @@ public class TorneosController : ControladorBase
     private readonly IServicioCierre _cierre;         // Paso 7: botones de cierre y reapertura
     private readonly IServicioEliminatoria _eliminatoria; // Entrega D: campeón de Copa y Grupos + Copa
     private readonly IServicioGrupos _grupos;             // Entrega D: panel de la fase de grupos
+    private readonly IServicioSuizo _suizo;               // Entrega E: panel de las rondas del Sistema Suizo
 
     public TorneosController(
         IServicioTorneos torneos, IServicioEquipos equipos, IServicioPosiciones posiciones, IServicioCierre cierre,
-        IServicioEliminatoria eliminatoria, IServicioGrupos grupos)
+        IServicioEliminatoria eliminatoria, IServicioGrupos grupos, IServicioSuizo suizo)
     {
         _torneos = torneos;
         _equipos = equipos;
@@ -45,6 +46,7 @@ public class TorneosController : ControladorBase
         _cierre = cierre;
         _eliminatoria = eliminatoria;
         _grupos = grupos;
+        _suizo = suizo;
     }
 
     // ------------------------------------------------------------------
@@ -128,14 +130,17 @@ public class TorneosController : ControladorBase
         }
 
         // El campeón lo ve cualquiera. Los dos servicios devuelven null si el torneo no está Finalizado:
-        // en Liga sale de la tabla; en Copa y Grupos + Copa, del ganador de la final.
+        // en Liga y Suizo sale de la tabla; en Copa y Grupos + Copa, del ganador de la final.
         var campeonLiga = await _posiciones.ObtenerCampeonAsync(torneo);
         var campeon = campeonLiga?.NombreEquipo ?? await _eliminatoria.ObtenerNombreCampeonAsync(torneo);
 
         // Cerrar y reabrir la fase de grupos es del organizador (null si el torneo no tiene grupos).
         var faseGrupos = esOrganizador ? await _grupos.ObtenerEstadoAsync(torneo) : null;
 
-        // Cerrar y reabrir son del organizador, y por ahora solo de la Liga.
+        // Generar rondas del Sistema Suizo es del organizador (null si el torneo no es Suizo o no tiene calendario).
+        var estadoSuizo = esOrganizador ? await _suizo.ObtenerEstadoAsync(torneo) : null;
+
+        // Cerrar y reabrir son del organizador, y de los formatos que se cierran a mano (Liga y Suizo).
         EstadoCierre? estadoCierre = null;
         if (esOrganizador && ReglasCierre.FormatoConCierreManual(torneo.Formato))
         {
@@ -151,7 +156,8 @@ public class TorneosController : ControladorBase
             OmitirAvisoCambioEstado = omitirAviso,
             Cierre = estadoCierre,
             Campeon = campeon,
-            FaseGrupos = faseGrupos
+            FaseGrupos = faseGrupos,
+            Suizo = estadoSuizo
         };
 
         return View(modelo);

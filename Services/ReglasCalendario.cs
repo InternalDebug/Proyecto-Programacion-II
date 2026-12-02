@@ -20,25 +20,27 @@ public static class ReglasCalendario
     public const int MinEquiposCopa = 4;
 
     /// <summary>
-    /// Formatos cuyo calendario ya se puede generar: Liga, Copa y Grupos + Copa. El Suizo llega en la
-    /// siguiente entrega.
+    /// Formatos cuyo calendario ya se puede generar: Liga, Copa, Grupos + Copa y (entrega E) Sistema Suizo.
     /// </summary>
     public static bool FormatoDisponible(FormatoTorneo formato) =>
         formato == FormatoTorneo.Liga
         || formato == FormatoTorneo.Copa
-        || formato == FormatoTorneo.GruposCopa;
+        || formato == FormatoTorneo.GruposCopa
+        || formato == FormatoTorneo.Suizo;
 
     /// <summary>Mínimo de equipos aprobados que exige el formato para poder iniciar el torneo.</summary>
     public static int MinEquipos(FormatoTorneo formato) => formato switch
     {
         FormatoTorneo.Copa => MinEquiposCopa,
         FormatoTorneo.GruposCopa => ReglasGrupos.MinEquiposTotal,
+        FormatoTorneo.Suizo => ReglasSuizo.MinEquipos,
         _ => MinEquiposLiga
     };
 
     public static string NombreFormato(FormatoTorneo formato) => formato switch
     {
         FormatoTorneo.GruposCopa => "Grupos + Copa",
+        FormatoTorneo.Suizo => "Sistema Suizo",
         _ => formato.ToString()
     };
 

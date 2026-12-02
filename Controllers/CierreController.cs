@@ -8,7 +8,7 @@ namespace FairPlay.Controllers;
 /// Cierre y reapertura de un torneo (Paso 7). Los botones están en el detalle del torneo.
 ///
 /// Rutas (las dos exigen sesión; el servicio además exige ser el organizador):
-///   POST /Torneos/{código}/Cerrar   -> Finaliza la Liga
+///   POST /Torneos/{código}/Cerrar   -> Finaliza la Liga o el Sistema Suizo
 ///   POST /Torneos/{código}/Reabrir  -> La devuelve a En curso
 /// </summary>
 [Authorize]

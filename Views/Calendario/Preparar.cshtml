@@ -6,6 +6,7 @@
     var regenerar = Model.EsRegeneracion;
     bool esCopa = t.Formato == FormatoTorneo.Copa; // Copa = eliminación directa; Liga = todos contra todos
     bool conGrupos = t.Formato == FormatoTorneo.GruposCopa; // primero grupos y después eliminatoria
+    bool esSuizo = t.Formato == FormatoTorneo.Suizo; // rondas fijas, nadie repite rival
 
     // Opciones del selector de grupo de cada equipo (como máximo hay una letra por grupo: A a Z).
     int opcionesGrupo = Math.Clamp(
@@ -18,7 +19,7 @@
     var textoConfirmar = regenerar
         ? "Se borrará el calendario actual y se generará uno nuevo. ¿Continuar?"
         : "Se iniciará el torneo y se cerrarán las inscripciones. ¿Continuar?";
-    var textoAccion = regenerar ? "Regenerar calendario" : "Iniciar torneo y generar calendario";
+    var textoAccion = regenerar ? "Regenerar calendario" : esSuizo ? "Iniciar torneo y generar la ronda 1" : "Iniciar torneo y generar calendario";
 }
 
 <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
@@ -35,7 +36,7 @@
     @if (regenerar)
     {
         <p class="mb-2">
-            Se <strong>borrará el calendario actual</strong> (@(esCopa ? "llave, " : conGrupos ? "grupos, jornadas, " : "jornadas, ")partidos, fechas y árbitros designados) y se generará uno nuevo
+            Se <strong>borrará el calendario actual</strong> (@(esCopa ? "llave, " : conGrupos ? "grupos, jornadas, " : esSuizo ? "ronda 1, " : "jornadas, ")partidos, fechas y árbitros designados) y se generará uno nuevo
             con el sorteo que dejes aquí. Solo es posible porque todavía no se jugó ningún partido.
         </p>
     }
@@ -45,6 +46,7 @@
             Al iniciar, el torneo pasará a <strong>En curso</strong>, se cerrarán las inscripciones y se generará
             @(esCopa ? "la llave de eliminación directa."
               : conGrupos ? "la fase de grupos (todos contra todos dentro de cada grupo). La eliminatoria se crea cuando cierres los grupos."
+              : esSuizo ? "la ronda 1 del sistema suizo. Las siguientes rondas las generas tú, una a la vez, cuando termine la anterior."
               : "el calendario de la liga (todos contra todos).")
         </p>
     }
@@ -56,6 +58,15 @@
             <strong>@ReglasGrupos.MinGrupos grupos</strong> de <strong>@ReglasGrupos.MinEquiposPorGrupo o más</strong> equipos,
             <strong>@ReglasGrupos.MinClasificadosTotal clasificados</strong> en total y al menos un eliminado en cada grupo.
             Entre el grupo más grande y el más pequeño puede haber como máximo un equipo de diferencia.
+        </p>
+    }
+
+    @if (esSuizo)
+    {
+        <p class="mb-2">
+            Reglas del suizo: al menos <strong>@ReglasSuizo.MinEquipos equipos</strong>. Todos juegan todas las rondas y
+            <strong>nadie repite rival</strong>; no hay ida y vuelta. Con un número impar de equipos, uno descansa en cada ronda
+            (una sola vez por equipo) y el descanso cuenta como victoria 0-0.
         </p>
     }
 
@@ -106,6 +117,21 @@
                 </div>
             }
 
+            @if (esSuizo)
+            {
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label for="numeroRondas" class="form-label">Número de rondas</label>
+                        <input type="number" id="numeroRondas" name="NumeroRondas" value="@Model.NumeroRondas"
+                               min="@Model.MinRondas" max="@Model.MaxRondas" class="form-control" required />
+                        <div class="form-text">
+                            Entre @Model.MinRondas y @Model.MaxRondas; se sugiere ⌈log₂ N⌉ (@ReglasSuizo.RondasSugeridas(Model.Equipos.Count)).
+                            Máximo @ReglasSuizo.MaxRondasTorneo rondas. El generador mira hacia adelante para que nadie se quede sin rivales sin repetir en las últimas rondas.
+                        </div>
+                    </div>
+                </div>
+            }
+
             <p class="text-muted small">
                 @if (esCopa)
                 {
@@ -113,6 +139,13 @@
                         La <strong>posición</strong> (semilla) decide los cruces: la 1 enfrenta a la última y la 2 a la penúltima, y la 1 y la 2
                         solo pueden verse en la final. Si el número de equipos no es potencia de 2, las <strong>mejores posiciones pasan directo</strong>
                         a la siguiente ronda.
+                    </text>
+                }
+                else if (esSuizo)
+                {
+                    <text>
+                        La <strong>posición</strong> decide la ronda 1: la 1 enfrenta a la que está a mitad de la lista más uno, la 2 a la siguiente, y así.
+                        Con un número impar de equipos, <strong>el último descansa</strong>. También es el último criterio de desempate.
                     </text>
                 }
                 else if (conGrupos)
@@ -189,6 +222,8 @@
                 </table>
             </div>
 
+            @if (!esSuizo)
+            {
             <div class="form-check mt-4">
                 @* El checkbox va ANTES del hidden: así, si está marcado, llega "true" primero y se usa ese valor. *@
                 <input type="checkbox" class="form-check-input" id="idaYVuelta" name="IdaYVuelta" value="true" checked="@Model.IdaYVuelta" />
@@ -201,6 +236,7 @@
                             : "Ida y vuelta (cada equipo juega dos veces contra cada rival)")
                 </label>
             </div>
+            }
 
             <div class="fp-form-actions">
                 @* Este botón usa OTRA acción del controlador (Sortear) pero envía el mismo formulario. *@

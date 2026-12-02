@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace FairPlay.Controllers;
 
 /// <summary>
-/// Calendario de un torneo (Paso 6, entregas A a D): iniciar el torneo generando la Liga, la llave de la
-/// Copa o la fase de grupos de Grupos + Copa, regenerarlos mientras no se haya jugado nada y editar el nombre y la fecha de las jornadas (rondas).
+/// Calendario de un torneo (Paso 6, entregas A a E): iniciar el torneo generando la Liga, la llave de la
+/// Copa, la fase de grupos de Grupos + Copa o la ronda 1 del Sistema Suizo, regenerarlos mientras no se haya
+/// jugado nada y editar el nombre y la fecha de las jornadas (rondas).
 /// Controlador "delgado": llama al servicio y traduce el resultado a una respuesta HTTP.
 ///
 /// Rutas (el torneo se identifica por su CÓDIGO). TODAS son solo para el organizador:
@@ -116,6 +117,12 @@ public class CalendarioController : ControladorBase
             modelo.ClasificanPorGrupo = formulario.ClasificanPorGrupo;
         }
 
+        // Igual con las rondas del Sistema Suizo.
+        if (modelo.NumeroRondas.HasValue && formulario.NumeroRondas.HasValue)
+        {
+            modelo.NumeroRondas = formulario.NumeroRondas;
+        }
+
         return View("Preparar", modelo);
     }
 
@@ -137,8 +144,9 @@ public class CalendarioController : ControladorBase
             ? new ConfiguracionGrupos(numero, clasifican)
             : null;
 
+        // En el Sistema Suizo se ignora "ida y vuelta" y se usa el número de rondas (en los demás formatos es null).
         var resultado = await _calendario.IniciarAsync(
-            IdUsuarioActual, codigoTorneo, formulario.IdaYVuelta, posiciones, grupos);
+            IdUsuarioActual, codigoTorneo, formulario.IdaYVuelta, posiciones, grupos, formulario.NumeroRondas);
 
         var error = RespuestaDeError(resultado);
         if (error is not null)
@@ -166,6 +174,17 @@ public class CalendarioController : ControladorBase
             }
 
             mensaje += " Los partidos de las rondas siguientes se crean solos cuando se conocen sus equipos.";
+        }
+        else if (resumen.Torneo.Formato == FormatoTorneo.Suizo)
+        {
+            mensaje = $"Sistema suizo iniciado: ronda 1 de {resumen.TotalRondas} generada con {resumen.Partidos} partido(s).";
+
+            if (resumen.Descansos > 0)
+            {
+                mensaje += " Un equipo descansa porque el número de equipos es impar (cuenta como victoria 0-0).";
+            }
+
+            mensaje += " Las siguientes rondas se generan desde la página del torneo cuando termine la ronda actual.";
         }
         else if (resumen.Torneo.Formato == FormatoTorneo.GruposCopa)
         {
@@ -277,6 +296,11 @@ public class CalendarioController : ControladorBase
         {
             modelo.NumeroGrupos = formulario.NumeroGrupos ?? modelo.NumeroGrupos;
             modelo.ClasificanPorGrupo = formulario.ClasificanPorGrupo ?? modelo.ClasificanPorGrupo;
+        }
+
+        if (modelo.NumeroRondas.HasValue)
+        {
+            modelo.NumeroRondas = formulario.NumeroRondas ?? modelo.NumeroRondas;
         }
 
         modelo.Equipos = modelo.Equipos

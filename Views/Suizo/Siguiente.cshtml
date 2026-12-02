@@ -1,0 +1,63 @@
+@using FairPlay.Services
+@model FairPlay.ViewModels.SiguienteRondaViewModel
+@{
+    var t = Model.Torneo;
+    ViewData["Title"] = $"Ronda {Model.NumeroRonda} - " + t.Nombre;
+    var descansa = Model.Partidos.FirstOrDefault(p => p.IdVisitante is null);
+}
+
+<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">Sistema suizo · Organizador</div>
+        <h1>Ronda @Model.NumeroRonda de @Model.TotalRondas</h1>
+        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
+    </div>
+    <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tabla</a>
+</div>
+
+<div class="alert alert-info">
+    Esto es una <strong>vista previa</strong>: no se guarda nada hasta que confirmes. Los equipos se enfrentan por
+    puntos parecidos (puntos, diferencia de gol, goles a favor y posición del sorteo) y <strong>nadie repite rival</strong>.
+    Al generar la ronda, los resultados de la ronda anterior ya no se podrán cambiar; podrás deshacerla mientras no tenga actividad.
+</div>
+
+<section class="fp-panel">
+    <h2 class="fp-section-title">Emparejamientos</h2>
+
+    <ol class="mb-0">
+        @foreach (var p in Model.Partidos.Where(p => p.IdVisitante is not null))
+        {
+            <li class="mb-1">
+                <strong>@p.NombreLocal</strong>
+                <span class="mx-1">vs</span>
+                <strong>@p.NombreVisitante</strong>
+            </li>
+        }
+    </ol>
+
+    @if (descansa is not null)
+    {
+        <p class="mt-3 mb-0">
+            <span class="fp-badge fp-badge--pendiente">Descansa</span>
+            <strong>@descansa.NombreLocal</strong>
+            <span class="text-muted small">(cuenta como victoria 0-0; cada equipo descansa una sola vez)</span>
+        </p>
+    }
+</section>
+
+<section class="fp-panel">
+    <h2 class="fp-section-title">Confirmar</h2>
+
+    <form asp-action="Generar" asp-route-codigoTorneo="@t.Codigo" method="post"
+          onsubmit="return confirm('¿Generar la ronda @Model.NumeroRonda?');">
+        @* La firma resume los emparejamientos: si algo cambia antes de confirmar, el servicio no guarda nada. *@
+        <input type="hidden" name="firma" value="@Model.Firma" />
+
+        <div class="fp-form-actions">
+            <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Generar ronda @Model.NumeroRonda</button>
+        </div>
+    </form>
+</section>

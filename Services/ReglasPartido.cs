@@ -33,8 +33,21 @@ public static class ReglasPartido
 
         return contexto.Partidos
             .Include(p => p.Ronda).ThenInclude(r => r!.Fase).ThenInclude(f => f!.Torneo)
+            // Rondas de la fase: el Suizo necesita saber cuál es la última (ReglasSuizo.PartidoBloqueado).
+            .Include(p => p.Ronda).ThenInclude(r => r!.Fase).ThenInclude(f => f!.Rondas)
             .Where(p => p.IdPartido == idPartido && p.Ronda!.Fase!.Torneo!.Codigo == codigo);
     }
+
+    /// <summary>
+    /// ¿El partido ya no se puede cambiar porque otra etapa se armó con su resultado? Grupos + Copa con los grupos
+    /// cerrados, o una ronda suiza anterior a la última generada.
+    /// </summary>
+    public static bool EstaBloqueado(Partido partido) =>
+        ReglasGrupos.PartidoBloqueado(partido) || ReglasSuizo.PartidoBloqueado(partido);
+
+    /// <summary>Mensaje que explica por qué el partido está bloqueado (solo tiene sentido si EstaBloqueado es true).</summary>
+    public static string MensajeBloqueo(Partido partido) =>
+        ReglasSuizo.PartidoBloqueado(partido) ? ReglasSuizo.MensajePartidoBloqueado : ReglasGrupos.MensajePartidoBloqueado;
 
     /// <summary>Torneo del partido. Requiere que Ronda, Fase y Torneo estén cargados (PartidoDeTorneo lo hace).</summary>
     public static Torneo TorneoDe(Partido partido) => partido.Ronda!.Fase!.Torneo!;
@@ -90,8 +103,8 @@ public static class ReglasPartido
     public static IReadOnlyList<EstadoPartido> TransicionesDisponibles(
         Partido partido, EstadoTorneo estadoTorneo, bool esOrganizador, bool esArbitro)
     {
-        // Grupos + Copa: cerrada la fase de grupos, sus partidos ya no cambian de estado.
-        if (partido.EsDescanso || ReglasGrupos.PartidoBloqueado(partido))
+        // Grupos + Copa (grupos cerrados) y Suizo (ronda superada): estos partidos ya no cambian de estado.
+        if (partido.EsDescanso || EstaBloqueado(partido))
         {
             return Array.Empty<EstadoPartido>();
         }

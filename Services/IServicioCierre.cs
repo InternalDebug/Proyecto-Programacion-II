@@ -12,7 +12,7 @@ public record EstadoCierre(bool PuedeCerrar, bool PuedeReabrir, string? MotivoNo
 public record ResumenCierre(Torneo Torneo, string? NombreCampeon);
 
 /// <summary>
-/// Cierre y reapertura de un torneo (Paso 7: Liga). Solo el organizador puede cerrar o reabrir.
+/// Cierre y reapertura de un torneo (Paso 7: Liga; entrega E: Sistema Suizo). Solo el organizador puede cerrar o reabrir.
 /// </summary>
 public interface IServicioCierre
 {

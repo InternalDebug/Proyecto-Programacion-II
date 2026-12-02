@@ -93,6 +93,25 @@ public class ServicioCalendario : IServicioCalendario
 
         var preparacion = new PreparacionCalendario(torneo, esRegeneracion, idaYVuelta, filas, pendientes, generales);
 
+        if (torneo.Formato == FormatoTorneo.Suizo)
+        {
+            // Rondas propuestas (⌈log2 N⌉) y sus límites. Al regenerar se propone el número que ya tenía el torneo,
+            // ajustado a lo que permiten los equipos de ahora.
+            var sugerida = ReglasSuizo.ConfiguracionSugerida(aprobados.Count);
+
+            int? actual = esRegeneracion
+                ? await _contexto.Fases
+                    .Where(f => f.IdTorneo == torneo.IdTorneo && f.Tipo == TipoFase.Suizo)
+                    .Select(f => f.NumRondas)
+                    .FirstOrDefaultAsync()
+                : null;
+
+            preparacion = preparacion with
+            {
+                Suizo = sugerida with { NumeroRondas = Math.Clamp(actual ?? sugerida.NumeroRondas, sugerida.MinRondas, sugerida.MaxRondas) }
+            };
+        }
+
         if (torneo.Formato == FormatoTorneo.GruposCopa)
         {
             // Al regenerar se propone la configuración actual; la primera vez, una sugerida.
@@ -157,7 +176,7 @@ public class ServicioCalendario : IServicioCalendario
 
     public async Task<ResultadoServicio<ResumenInicio>> IniciarAsync(
         int idUsuario, string? codigoTorneo, bool idaYVuelta, IReadOnlyList<PosicionEquipo> posiciones,
-        ConfiguracionGrupos? grupos = null)
+        ConfiguracionGrupos? grupos = null, int? numeroRondas = null)
     {
         var codigo = ReglasEquipo.NormalizarCodigo(codigoTorneo);
 
@@ -233,6 +252,17 @@ public class ServicioCalendario : IServicioCalendario
             }
         }
 
+        // Sistema Suizo: además, el número de rondas (entre 1 y lo que permiten los equipos sin repetir rival).
+        if (torneo.Formato == FormatoTorneo.Suizo)
+        {
+            var errorRondas = ReglasSuizo.ValidarRondas(aprobados.Count, numeroRondas);
+
+            if (errorRondas is not null)
+            {
+                return ResultadoServicio<ResumenInicio>.Invalido(string.Empty, errorRondas);
+            }
+        }
+
         // 4) EFECTOS: se arma todo en memoria y se guarda de una vez.
         var orden = posiciones.OrderBy(p => p.Posicion).Select(p => p.IdEquipo).ToList();
 
@@ -251,11 +281,12 @@ public class ServicioCalendario : IServicioCalendario
         // La fase y todo lo que cuelga de ella (participantes, rondas, cruces y partidos) se arma en memoria.
         // Liga -> jornadas todos contra todos. Copa -> llave de eliminación directa.
         // Grupos + Copa -> solo la fase de grupos; la llave se crea al cerrarla (ServicioGrupos).
-        // (El Suizo no llega hasta aquí: ComprobarEstadoAsync ya lo rechazó.)
+        // Sistema Suizo -> solo la ronda 1; las siguientes las genera ServicioSuizo con los resultados.
         var construida = torneo.Formato switch
         {
             FormatoTorneo.Copa => ConstruirFaseCopa(torneo, orden, idaYVuelta),
             FormatoTorneo.GruposCopa => ConstruirFaseGrupos(torneo, idaYVuelta, posiciones, grupos!),
+            FormatoTorneo.Suizo => ConstruirFaseSuizo(torneo, orden, posiciones, numeroRondas!.Value),
             _ => ConstruirFaseLiga(torneo, orden, idaYVuelta, posiciones)
         };
 
@@ -293,7 +324,8 @@ public class ServicioCalendario : IServicioCalendario
                 construida.Descansos,
                 pendientes.Count,
                 construida.PasanDirecto,
-                construida.Fase.Grupos.Count));
+                construida.Fase.Grupos.Count,
+                construida.Fase.NumRondas ?? 0));
     }
 
     // ------------------------------------------------------------------
@@ -334,6 +366,40 @@ public class ServicioCalendario : IServicioCalendario
         int descansos = jornadas.Sum(j => j.Partidos.Count(p => p.IdVisitante is null));
 
         return new FaseConstruida(fase, jornadas.Count, partidos, descansos, 0);
+    }
+
+    /// <summary>
+    /// Sistema Suizo: una fase "Suizo" con el número de rondas elegido, los participantes (la semilla es la posición
+    /// del sorteo) y SOLO la ronda 1. Nunca es de ida y vuelta (lo exige el CHECK de la tabla fase).
+    /// </summary>
+    private static FaseConstruida ConstruirFaseSuizo(
+        Torneo torneo, IReadOnlyList<int> orden, IReadOnlyList<PosicionEquipo> posiciones, int numeroRondas)
+    {
+        var fase = new Fase
+        {
+            IdTorneo = torneo.IdTorneo,
+            Orden = 1,
+            Nombre = "Sistema suizo",
+            Tipo = TipoFase.Suizo,
+            IdaYVuelta = false,
+            NumRondas = numeroRondas,
+            Estado = EstadoFase.EnCurso
+        };
+
+        foreach (var posicion in posiciones)
+        {
+            fase.Participantes.Add(new ParticipanteFase { IdEquipo = posicion.IdEquipo, Semilla = posicion.Posicion });
+        }
+
+        var partidos = GeneradorSuizo.PrimeraRonda(orden);
+        fase.Rondas.Add(GeneradorSuizo.CrearRonda(1, partidos));
+
+        return new FaseConstruida(
+            fase,
+            1,
+            partidos.Count(p => p.IdVisitante is not null),
+            partidos.Count(p => p.IdVisitante is null),
+            0);
     }
 
     /// <summary>Una jornada (ronda) con sus partidos. La usan la Liga y cada grupo de Grupos + Copa.</summary>
@@ -569,8 +635,7 @@ public class ServicioCalendario : IServicioCalendario
     {
         if (!ReglasCalendario.FormatoDisponible(torneo.Formato))
         {
-            return ($"El calendario del formato \"{ReglasCalendario.NombreFormato(torneo.Formato)}\" todavía no está disponible. "
-                    + "Por ahora se puede iniciar un torneo de tipo Liga, Copa o Grupos + Copa.", false);
+            return ($"El calendario del formato \"{ReglasCalendario.NombreFormato(torneo.Formato)}\" todavía no está disponible.", false);
         }
 
         switch (torneo.Estado)

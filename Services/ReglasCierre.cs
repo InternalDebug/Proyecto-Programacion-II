@@ -10,16 +10,19 @@ namespace FairPlay.Services;
 public static class ReglasCierre
 {
     /// <summary>
-    /// Formatos que el organizador cierra con un botón. La Copa no lo necesita: finaliza sola al decidirse
-    /// la final. El Sistema Suizo se agregará en su entrega.
+    /// Formatos que el organizador cierra con un botón: la Liga y el Sistema Suizo. La Copa no lo necesita:
+    /// finaliza sola al decidirse la final.
     /// </summary>
-    public static bool FormatoConCierreManual(FormatoTorneo formato) => formato == FormatoTorneo.Liga;
+    public static bool FormatoConCierreManual(FormatoTorneo formato) =>
+        formato == FormatoTorneo.Liga || formato == FormatoTorneo.Suizo;
 
     /// <summary>
     /// Motivo por el que el torneo NO se puede cerrar ahora (null = sí se puede).
     /// "partidos" y "pendientes" cuentan solo los partidos con rival: los descansos no se juegan.
+    /// "rondasGeneradas" y "numRondas" solo importan en el Sistema Suizo: no se cierra con rondas sin generar.
     /// </summary>
-    public static string? MotivoNoCerrar(Torneo torneo, int partidos, int pendientes)
+    public static string? MotivoNoCerrar(
+        Torneo torneo, int partidos, int pendientes, int rondasGeneradas = 0, int numRondas = 0)
     {
         if (!FormatoConCierreManual(torneo.Formato))
         {
@@ -34,6 +37,12 @@ public static class ReglasCierre
         if (partidos == 0)
         {
             return "El torneo todavía no tiene partidos.";
+        }
+
+        if (torneo.Formato == FormatoTorneo.Suizo && rondasGeneradas < numRondas)
+        {
+            return $"Faltan rondas por generar: van {rondasGeneradas} de {numRondas}. "
+                 + "Si ya no hay rivales sin repetir, puedes terminar el torneo con las rondas jugadas.";
         }
 
         if (pendientes > 0)

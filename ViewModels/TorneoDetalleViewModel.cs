@@ -30,12 +30,15 @@ public class TorneoDetalleViewModel
     /// </summary>
     public bool OmitirAvisoCambioEstado { get; set; }
 
-    /// <summary>Botones de cierre y reapertura (Paso 7). Solo se llena para el organizador de una Liga.</summary>
+    /// <summary>Botones de cierre y reapertura (Paso 7). Solo se llena para el organizador de una Liga o un Sistema Suizo.</summary>
     public EstadoCierre? Cierre { get; set; }
 
-    /// <summary>Nombre del campeón (Liga, Copa o Grupos + Copa). Solo tiene valor con el torneo Finalizado.</summary>
+    /// <summary>Nombre del campeón (cualquier formato). Solo tiene valor con el torneo Finalizado.</summary>
     public string? Campeon { get; set; }
 
     /// <summary>Estado de la fase de grupos. Solo se llena para el organizador de un Grupos + Copa con grupos.</summary>
     public EstadoFaseGrupos? FaseGrupos { get; set; }
+
+    /// <summary>Estado de las rondas del Sistema Suizo (entrega E). Solo se llena para el organizador de un Suizo con calendario.</summary>
+    public EstadoSuizo? Suizo { get; set; }
 }

@@ -64,6 +64,7 @@ else
                         {
                             FormatoTorneo.Copa => "Iniciar torneo (generar llave)",
                             FormatoTorneo.GruposCopa => "Iniciar torneo (generar grupos)",
+                            FormatoTorneo.Suizo => "Iniciar torneo (generar ronda 1)",
                             _ => "Iniciar torneo (generar calendario)"
                         })
                     </a>
@@ -96,10 +97,6 @@ else
         }
     </div>
 
-    @if (Model.EsOrganizador && t.Estado == EstadoTorneo.Inscripcion && !ReglasCalendario.FormatoDisponible(t.Formato))
-    {
-        <p class="text-muted small mt-3 mb-0">El calendario del formato @ReglasCalendario.NombreFormato(t.Formato) estará disponible próximamente.</p>
-    }
 </section>
 
 @* Campeón de cualquier formato disponible (solo llega con el torneo Finalizado) *@
@@ -111,7 +108,59 @@ else
     </div>
 }
 
-@* Paso 7: cierre y reapertura. "Cierre" solo se llena para el organizador de una Liga. *@
+@* Entrega E: rondas del Sistema Suizo. "Suizo" solo se llena para el organizador de un Suizo con calendario. *@
+@if (Model.Suizo is { } suizo && t.Estado == EstadoTorneo.EnCurso)
+{
+    <section class="fp-panel mb-3">
+        <h2 class="fp-section-title">Rondas del sistema suizo</h2>
+
+        <p class="text-muted">
+            Ronda <strong>@suizo.RondasGeneradas</strong> de <strong>@suizo.NumRondas</strong>.
+            @if (suizo.PuedeGenerar)
+            {
+                <text>La ronda actual terminó: ya puedes generar la siguiente.</text>
+            }
+            else
+            {
+                <text>@suizo.MotivoNoGenerar</text>
+            }
+        </p>
+
+        <div class="fp-actions">
+            @if (suizo.PuedeGenerar)
+            {
+                <a asp-controller="Suizo" asp-action="Siguiente" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Generar ronda @(suizo.RondasGeneradas + 1)</a>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary" disabled>Generar ronda @(suizo.RondasGeneradas + 1)</button>
+            }
+
+            @if (suizo.PuedeAcortar)
+            {
+                <form asp-controller="Suizo" asp-action="Acortar" asp-route-codigoTorneo="@t.Codigo" method="post"
+                      onsubmit="return confirm('¿Terminar el torneo con las rondas ya jugadas?');">
+                    <button type="submit" class="btn btn-warning">Terminar con las rondas jugadas</button>
+                </form>
+            }
+
+            @if (suizo.PuedeDeshacer)
+            {
+                <form asp-controller="Suizo" asp-action="Deshacer" asp-route-codigoTorneo="@t.Codigo" method="post"
+                      onsubmit="return confirm('¿Deshacer la última ronda? Se borrarán sus partidos, fechas y árbitros.');">
+                    <button type="submit" class="btn btn-outline-danger">Deshacer la última ronda</button>
+                </form>
+            }
+        </div>
+
+        @if (!suizo.PuedeDeshacer && suizo.MotivoNoDeshacer is not null && suizo.RondasGeneradas > 1)
+        {
+            <p class="text-muted small mt-2 mb-0">@suizo.MotivoNoDeshacer</p>
+        }
+    </section>
+}
+
+@* Paso 7: cierre y reapertura. "Cierre" solo se llena para el organizador de una Liga o un Sistema Suizo. *@
 @if (Model.Cierre is { } cierre && ReglasPosiciones.EstadisticasDisponibles(t.Estado))
 {
     <section class="fp-panel mb-3">

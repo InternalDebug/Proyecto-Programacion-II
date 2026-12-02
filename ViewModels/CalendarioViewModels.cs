@@ -48,6 +48,15 @@ public class PreparacionCalendarioViewModel
 
     public int MaxGrupos { get; set; }
 
+    // --- Solo Sistema Suizo (en los demás formatos quedan en null y 0) ---
+
+    /// <summary>Rondas del torneo (propuestas o elegidas por el organizador).</summary>
+    public int? NumeroRondas { get; set; }
+
+    public int MinRondas { get; set; }
+
+    public int MaxRondas { get; set; }
+
     /// <summary>
     /// El botón "Iniciar" solo se ofrece si no hay ningún problema.
     /// (El servicio vuelve a comprobarlo: un POST puede enviarse a mano.)
@@ -69,6 +78,9 @@ public class PreparacionCalendarioViewModel
         NumeroGrupos = datos.Grupos?.NumeroGrupos,
         ClasificanPorGrupo = datos.Grupos?.ClasificanPorGrupo,
         MaxGrupos = datos.MaxGrupos,
+        NumeroRondas = datos.Suizo?.NumeroRondas,
+        MinRondas = datos.Suizo?.MinRondas ?? 0,
+        MaxRondas = datos.Suizo?.MaxRondas ?? 0,
         Equipos = datos.Equipos
             .OrderBy(e => e.Grupo) // sin grupos todos valen 0 y se conserva el orden por posición
             .ThenBy(e => e.Posicion)
@@ -108,6 +120,9 @@ public class IniciarCalendarioFormViewModel
 
     /// <summary>Solo en Grupos + Copa.</summary>
     public int? ClasificanPorGrupo { get; set; }
+
+    /// <summary>Solo en el Sistema Suizo: cuántas rondas tendrá el torneo.</summary>
+    public int? NumeroRondas { get; set; }
 }
 
 /// <summary>Datos del panel "Gestionar calendario" (solo organizador).</summary>
