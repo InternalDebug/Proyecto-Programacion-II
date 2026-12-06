@@ -195,7 +195,15 @@ public class TorneosController : ControladorBase
 
         var torneo = resultado.Valor!;
 
-        TempData["Mensaje"] = $"Torneo creado. Su código es {torneo.Codigo}: compártelo para que otros puedan encontrarlo.";
+        string mensaje = $"Torneo creado. Su código es {torneo.Codigo}: compártelo para que otros puedan encontrarlo.";
+
+        // NUEVO (Paso 8, P8-2): avisa de lo que creó el llenado automático.
+        if (modelo.LlenadoAutomatico)
+        {
+            mensaje += $" Se crearon {modelo.CantidadEquipos} equipos de ejemplo con {ReglasAutollenado.JugadoresPorEquipo} jugadores cada uno.";
+        }
+
+        TempData["Mensaje"] = mensaje;
         return RedirectToAction(nameof(Details), new { id = torneo.Codigo });
     }
 

@@ -160,7 +160,9 @@ public class ServicioEquipos : IServicioEquipos
         }
 
         // 2) Datos del primer jugador completos (el formulario ya lo exige; esto cubre un POST manipulado).
-        if (ReglasEquipo.JugadorIncompleto(datos.PrimerJugador))
+        //    NUEVO (Paso 8, P8-2): con el llenado automático NO se usa el primer jugador del formulario,
+        //    así que no se le exige nada.
+        if (!datos.LlenadoAutomatico && ReglasEquipo.JugadorIncompleto(datos.PrimerJugador))
         {
             return ResultadoServicio<Equipo>.Invalido(string.Empty, "Debes indicar los datos completos del primer jugador.");
         }
@@ -210,12 +212,23 @@ public class ServicioEquipos : IServicioEquipos
             EstadoInscripcion = estado
         };
 
-        var primerJugador = new Jugador();
-        ReglasEquipo.AplicarDatosJugador(primerJugador, datos.PrimerJugador);
-        equipo.Jugadores.Add(primerJugador);
+        if (datos.LlenadoAutomatico)
+        {
+            // NUEVO (Paso 8, P8-2): los 7 jugadores por defecto (con un capitán al azar) reemplazan al primer jugador.
+            foreach (var jugador in ReglasAutollenado.CrearJugadores(Random.Shared))
+            {
+                equipo.Jugadores.Add(jugador);
+            }
+        }
+        else
+        {
+            var primerJugador = new Jugador();
+            ReglasEquipo.AplicarDatosJugador(primerJugador, datos.PrimerJugador);
+            equipo.Jugadores.Add(primerJugador);
+        }
 
-        // Al agregar el equipo, EF agrega también su jugador, y un solo SaveChanges los guarda
-        // dentro de una misma transacción: o se guardan los dos o ninguno.
+        // Al agregar el equipo, EF agrega también sus jugadores, y un solo SaveChanges los guarda
+        // dentro de una misma transacción: o se guardan todos o ninguno.
         _contexto.Equipos.Add(equipo);
 
         try

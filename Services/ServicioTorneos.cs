@@ -4,6 +4,7 @@ using FairPlay.Models.Enums;
 using FairPlay.ViewModels;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FairPlay.Services;
 
@@ -92,6 +93,24 @@ public class ServicioTorneos : IServicioTorneos
 
     public async Task<ResultadoServicio<Torneo>> CrearAsync(int idUsuario, TorneoFormViewModel datos)
     {
+        // NUEVO (Paso 8, P8-2): LLENADO AUTOMÁTICO. Si está marcado, el torneo y sus equipos con jugadores deben
+        // guardarse "todo o nada". Para eso se abre una transacción explícita ANTES de guardar el torneo:
+        // si algo falla después, el método termina sin Commit y al cerrarse el "await using" la BD deshace
+        // TAMBIÉN el torneo. Sin la casilla marcada no hay transacción y todo funciona como antes.
+        if (datos.LlenadoAutomatico)
+        {
+            // El formulario ya validó esto; se repite porque un POST puede enviarse a mano.
+            var errorCantidad = ReglasAutollenado.ErrorCantidad(datos.CantidadEquipos, datos.MaximoEquipos);
+            if (errorCantidad is not null)
+            {
+                return ResultadoServicio<Torneo>.Invalido(nameof(TorneoFormViewModel.CantidadEquipos), errorCantidad);
+            }
+        }
+
+        await using var transaccion = datos.LlenadoAutomatico
+            ? await _contexto.Database.BeginTransactionAsync()
+            : null;
+
         for (int intento = 1; intento <= MaxIntentosCodigo; intento++)
         {
             // 1) El código lo genera el servidor, nunca el formulario.
@@ -117,7 +136,6 @@ public class ServicioTorneos : IServicioTorneos
             try
             {
                 await _contexto.SaveChangesAsync();
-                return ResultadoServicio<Torneo>.Correcto(torneo);
             }
             catch (DbUpdateException ex) when (EsColisionDeCodigo(ex))
             {
@@ -125,6 +143,7 @@ public class ServicioTorneos : IServicioTorneos
                 // Soltamos el objeto fallido y repetimos con un código nuevo.
                 _contexto.Entry(torneo).State = EntityState.Detached;
                 _logger.LogWarning("Colisión de código de torneo ({Codigo}); intento {Intento}.", codigo, intento);
+                continue; // NUEVO: ahora hay código después del try, así que hay que saltar explícitamente al siguiente intento
             }
             catch (DbUpdateException ex)
             {
@@ -135,11 +154,45 @@ public class ServicioTorneos : IServicioTorneos
                     string.Empty,
                     "No se pudo crear el torneo. Revisa los datos e inténtalo de nuevo.");
             }
+
+            // Aquí el torneo YA está guardado (dentro de la transacción, si hay llenado automático).
+            if (transaccion is null)
+            {
+                return ResultadoServicio<Torneo>.Correcto(torneo);
+            }
+
+            return await LlenarEquiposAsync(transaccion, torneo, idUsuario, datos.CantidadEquipos!.Value);
         }
 
         return ResultadoServicio<Torneo>.Invalido(
             string.Empty,
             "No se pudo generar un código único para el torneo. Inténtalo de nuevo.");
+    }
+
+    /// <summary>
+    /// NUEVO (Paso 8, P8-2): agrega al torneo recién guardado sus equipos y jugadores por defecto
+    /// (ver ReglasAutollenado) y CONFIRMA la transacción. Todos los equipos y jugadores se guardan en un solo
+    /// SaveChanges; si algo falla no se hace Commit y CrearAsync deshace también el torneo.
+    /// </summary>
+    private async Task<ResultadoServicio<Torneo>> LlenarEquiposAsync(
+        IDbContextTransaction transaccion, Torneo torneo, int idUsuario, int cantidad)
+    {
+        // Random.Shared elige el capitán de cada equipo al azar.
+        _contexto.Equipos.AddRange(ReglasAutollenado.CrearEquipos(torneo.IdTorneo, idUsuario, cantidad, Random.Shared));
+
+        try
+        {
+            await _contexto.SaveChangesAsync();
+            await transaccion.CommitAsync();
+            return ResultadoServicio<Torneo>.Correcto(torneo);
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "No se pudieron crear los equipos automáticos del torneo {Codigo}.", torneo.Codigo);
+            return ResultadoServicio<Torneo>.Invalido(
+                string.Empty,
+                "No se pudo crear el torneo con sus equipos automáticos. No se guardó nada; inténtalo de nuevo.");
+        }
     }
 
     // ------------------------------------------------------------------

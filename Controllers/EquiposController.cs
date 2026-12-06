@@ -65,6 +65,21 @@ public class EquiposController : ControladorBase
         // El torneo es el de la URL, pase lo que pase con el formulario.
         modelo.CodigoTorneo = codigoTorneo;
 
+        // NUEVO (Paso 8, P8-2): con "Llenado automático" se IGNORA el primer jugador del formulario. Sus campos
+        // son obligatorios y llegan vacíos, así que hay que quitar sus errores de validación; si no, el
+        // formulario se rechazaría. (La vista oculta y desactiva esa sección; esto cubre además el caso sin JavaScript.)
+        if (modelo.LlenadoAutomatico)
+        {
+            var clavesPrimerJugador = ModelState.Keys
+                .Where(k => k.StartsWith(nameof(InscribirEquipoViewModel.PrimerJugador), StringComparison.Ordinal))
+                .ToList();
+
+            foreach (var clave in clavesPrimerJugador)
+            {
+                ModelState.Remove(clave);
+            }
+        }
+
         // 1) Validaciones de los atributos (equipo y primer jugador: obligatorios, largos, fechas...).
         if (!ModelState.IsValid)
         {
@@ -89,9 +104,14 @@ public class EquiposController : ControladorBase
 
         var equipo = resultado.Valor!;
 
-        TempData["Mensaje"] = equipo.EstadoInscripcion == EstadoInscripcion.Pendiente
+        // NUEVO (Paso 8, P8-2): si se usó el llenado automático el equipo ya tiene sus 7 jugadores.
+        string sufijo = modelo.LlenadoAutomatico
+            ? " Se crearon 7 jugadores de ejemplo; puedes editarlos desde la página del equipo."
+            : string.Empty;
+
+        TempData["Mensaje"] = (equipo.EstadoInscripcion == EstadoInscripcion.Pendiente
             ? "Solicitud enviada: el organizador debe aprobar la inscripción de tu equipo. Mientras tanto puedes seguir agregando jugadores."
-            : "Equipo inscrito correctamente. Ahora puedes agregar más jugadores.";
+            : "Equipo inscrito correctamente. Ahora puedes agregar más jugadores.") + sufijo;
 
         return RedirectToAction(nameof(Details), new { codigoTorneo, idEquipo = equipo.IdEquipo });
     }

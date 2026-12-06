@@ -22,7 +22,19 @@
         <partial name="_CamposEquipo" model="Model" />
     </div>
 
+    @* NUEVO (Paso 8, P8-2): llenado automático de jugadores. Al marcarlo, la sección "Primer jugador" se oculta. *@
     <div class="fp-form-section">
+        <div class="form-check">
+            <input asp-for="LlenadoAutomatico" class="form-check-input" />
+            <label asp-for="LlenadoAutomatico" class="form-check-label"></label>
+            <div class="form-text">
+                Crea 7 jugadores de ejemplo (1 arquero, 2 defensas, 2 de medio campo y 2 delanteros) con un capitán
+                elegido al azar. Se ignoran los datos del primer jugador; luego puedes editar a cada uno.
+            </div>
+        </div>
+    </div>
+
+    <div class="fp-form-section" id="seccion-primer-jugador">
         <h2 class="fp-section-title">Primer jugador</h2>
         <p class="text-muted small">Todo equipo necesita al menos un jugador al inscribirse. Podrás agregar más desde la página del equipo.</p>
         <partial name="_CamposJugador" for="PrimerJugador" />
@@ -36,4 +48,25 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // NUEVO (Paso 8, P8-2): con la casilla marcada se oculta el primer jugador y se desactivan sus campos.
+        // Un campo "disabled" no se envía ni se valida, así el navegador no pide datos que no se van a usar.
+        (function () {
+            var casilla = document.getElementById('LlenadoAutomatico');
+            var seccion = document.getElementById('seccion-primer-jugador');
+            if (!casilla || !seccion) { return; }
+
+            function aplicar() {
+                var activo = casilla.checked;
+                seccion.classList.toggle('d-none', activo);
+                seccion.querySelectorAll('input, select, textarea').forEach(function (campo) {
+                    campo.disabled = activo;
+                });
+            }
+
+            casilla.addEventListener('change', aplicar);
+            aplicar(); // estado inicial (también cuando el formulario vuelve con errores)
+        })();
+    </script>
 }

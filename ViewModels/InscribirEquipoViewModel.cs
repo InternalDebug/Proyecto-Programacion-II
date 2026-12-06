@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace FairPlay.ViewModels;
 
 /// <summary>
@@ -13,4 +15,11 @@ public class InscribirEquipoViewModel : EquipoFormViewModel
 {
     /// <summary>Se inicializa vacío para que el formulario muestre sus campos.</summary>
     public JugadorFormViewModel PrimerJugador { get; set; } = new();
+
+    /// <summary>
+    /// NUEVO (Paso 8, P8-2): casilla "Llenado automático". Si está marcada se IGNORA el formulario del
+    /// primer jugador y el equipo se crea con los 7 jugadores por defecto (ver ReglasAutollenado).
+    /// </summary>
+    [Display(Name = "Llenado automático de jugadores")]
+    public bool LlenadoAutomatico { get; set; }
 }

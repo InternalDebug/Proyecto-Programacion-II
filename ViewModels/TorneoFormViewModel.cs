@@ -85,9 +85,33 @@ public class TorneoFormViewModel : IValidatableObject
     [Display(Name = "Fecha de fin")]
     public DateOnly? FechaFin { get; set; }
 
+    // --- NUEVO (Paso 8, P8-2): llenado automático. Solo se usa al CREAR (la vista Edit no lo muestra) ---
+
+    /// <summary>
+    /// true = al crear el torneo se crean también CantidadEquipos equipos de ejemplo con 7 jugadores cada uno
+    /// (ver ReglasAutollenado). No es una columna de la BD: solo viaja en el formulario.
+    /// </summary>
+    [Display(Name = "Llenado automático de equipos con jugadores")]
+    public bool LlenadoAutomatico { get; set; }
+
+    /// <summary>Cuántos equipos crear. Solo se exige y se valida cuando LlenadoAutomatico está marcado.</summary>
+    [Display(Name = "Cantidad de equipos")]
+    public int? CantidadEquipos { get; set; } = ReglasAutollenado.EquiposPorDefecto;
+
     /// <summary>Misma regla que el CHECK del SQL: la fecha de fin no puede ser anterior a la de inicio.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        // La cantidad solo importa si la casilla está marcada; el máximo de equipos del torneo también cuenta.
+        if (LlenadoAutomatico)
+        {
+            var errorCantidad = ReglasAutollenado.ErrorCantidad(CantidadEquipos, MaximoEquipos);
+
+            if (errorCantidad is not null)
+            {
+                yield return new ValidationResult(errorCantidad, new[] { nameof(CantidadEquipos) });
+            }
+        }
+
         if (FechaInicio.HasValue && FechaFin.HasValue && FechaFin.Value < FechaInicio.Value)
         {
             yield return new ValidationResult(

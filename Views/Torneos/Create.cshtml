@@ -1,3 +1,4 @@
+@using FairPlay.Services
 @model FairPlay.ViewModels.TorneoFormViewModel
 @{
     ViewData["Title"] = "Crear torneo";
@@ -16,6 +17,37 @@
 
     <partial name="_CamposTorneo" model="Model" />
 
+    @* NUEVO (Paso 8, P8-2): llenado automático. Solo existe al CREAR, por eso va aquí y no en _CamposTorneo
+       (que también usa Edit). La casilla y el cuadro numérico (spinner) van en la misma fila. *@
+    <div class="fp-form-section">
+        <h2 class="fp-section-title">Llenado automático</h2>
+
+        <div class="row align-items-center g-3">
+            <div class="col-auto">
+                <div class="form-check">
+                    <input asp-for="LlenadoAutomatico" class="form-check-input" />
+                    <label asp-for="LlenadoAutomatico" class="form-check-label"></label>
+                </div>
+            </div>
+            <div class="col-auto">
+                <div class="input-group" style="width: 190px;">
+                    <span class="input-group-text">Equipos</span>
+                    @* type="number" muestra las flechitas de subir y bajar (el "spinner"). Se desactiva si la casilla no está marcada. *@
+                    <input asp-for="CantidadEquipos" class="form-control" type="number" step="1"
+                           min="@ReglasAutollenado.MinEquipos" max="@ReglasAutollenado.MaxEquipos" />
+                </div>
+            </div>
+        </div>
+        <span asp-validation-for="CantidadEquipos" class="text-danger"></span>
+
+        <div class="form-text">
+            Al crear el torneo se crean automáticamente los equipos "Equipo 1", "Equipo 2"... con TÚ como responsable.
+            Cada equipo trae @ReglasAutollenado.JugadoresPorEquipo jugadores de ejemplo (1 arquero, 2 defensas,
+            2 de medio campo y 2 delanteros) y un capitán elegido al azar. Entre @ReglasAutollenado.MinEquipos y
+            @ReglasAutollenado.MaxEquipos equipos; no puede superar el "Máximo de equipos" si lo indicaste.
+        </div>
+    </div>
+
     <div class="fp-form-actions">
         <button type="submit" class="btn btn-primary">Crear torneo</button>
         <a asp-action="Index" class="btn btn-link">Cancelar</a>
@@ -24,4 +56,19 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // NUEVO (Paso 8, P8-2): el cuadro numérico solo se puede usar con la casilla marcada.
+        // Un campo "disabled" no se envía con el formulario ni se valida: justo lo que queremos si no se usa.
+        (function () {
+            var casilla = document.getElementById('LlenadoAutomatico');
+            var cantidad = document.getElementById('CantidadEquipos');
+            if (!casilla || !cantidad) { return; }
+
+            function aplicar() { cantidad.disabled = !casilla.checked; }
+
+            casilla.addEventListener('change', aplicar);
+            aplicar(); // estado inicial (también cuando el formulario vuelve con errores)
+        })();
+    </script>
 }
