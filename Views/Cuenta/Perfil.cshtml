@@ -1,13 +1,17 @@
-@model FairPlay.Models.Usuario
+@* Página "Mi cuenta" (Paso 8, P8-3): datos, cambiar nombre, cambiar contraseña y eliminar cuenta. *@
+@model FairPlay.ViewModels.MiCuentaViewModel
 @{
-    ViewData["Title"] = "Mi perfil";
+    ViewData["Title"] = "Mi cuenta";
+
+    // Tras un intento fallido de "Eliminar cuenta" dejamos ese bloque desplegado para que se vean los errores.
+    var abrirEliminacion = ViewData["AbrirEliminacion"] is true;
 }
 
-<div class="fp-card fp-card--form">
+<div class="fp-card fp-card--form mb-4">
     <div class="d-flex align-items-center gap-3 mb-4">
         <div class="fp-avatar" aria-hidden="true">@(Model.NombreUsuario.Length > 0 ? Model.NombreUsuario.Substring(0, 1) : "?")</div>
         <div>
-            <div class="fp-eyebrow mb-0">Mi perfil</div>
+            <div class="fp-eyebrow mb-0">Mi cuenta</div>
             <h1 class="h3 mb-0">@Model.NombreUsuario</h1>
         </div>
     </div>
@@ -28,4 +32,140 @@
     </dl>
 </div>
 
-@* Nota: nunca mostramos PasswordHash. *@
+@* ---------------------------------------------------------------- Cambiar nombre de usuario *@
+<div class="fp-card fp-card--form mb-4">
+    <div class="fp-section-title">Cambiar nombre de usuario</div>
+
+    <form asp-action="CambiarNombre" method="post">
+        @* Solo errores generales; los de cada campo salen junto al campo *@
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="CambioNombre.NombreNuevo" class="form-label"></label>
+            <input asp-for="CambioNombre.NombreNuevo" class="form-control" autocomplete="username" />
+            <span asp-validation-for="CambioNombre.NombreNuevo" class="text-danger"></span>
+            <div class="form-text">Entre 3 y 30 caracteres: letras, números, «_», «.» y «-».</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CambioNombre.PasswordActual" class="form-label"></label>
+            <input asp-for="CambioNombre.PasswordActual" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="CambioNombre.PasswordActual" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar nombre</button>
+    </form>
+</div>
+
+@* ---------------------------------------------------------------- Cambiar contraseña *@
+<div class="fp-card fp-card--form mb-4">
+    <div class="fp-section-title">Cambiar contraseña</div>
+
+    <form asp-action="CambiarPassword" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="CambioPassword.PasswordActual" class="form-label"></label>
+            <input asp-for="CambioPassword.PasswordActual" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="CambioPassword.PasswordActual" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CambioPassword.PasswordNueva" class="form-label"></label>
+            <input asp-for="CambioPassword.PasswordNueva" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="CambioPassword.PasswordNueva" class="text-danger"></span>
+            <div class="form-text">Entre 8 y 100 caracteres, con al menos una letra y un número.</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CambioPassword.ConfirmarPasswordNueva" class="form-label"></label>
+            <input asp-for="CambioPassword.ConfirmarPasswordNueva" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="CambioPassword.ConfirmarPasswordNueva" class="text-danger"></span>
+        </div>
+
+        <p class="text-muted small">Las sesiones abiertas en otros dispositivos seguirán activas hasta que caduquen (8 horas sin actividad).</p>
+
+        <button type="submit" class="btn btn-primary">Cambiar contraseña</button>
+    </form>
+</div>
+
+@* ---------------------------------------------------------------- Eliminar cuenta *@
+<div class="fp-card fp-card--form mb-4" style="border-color: var(--fp-red);">
+    <div class="fp-section-title" style="color: var(--fp-red);">Eliminar cuenta</div>
+
+    <p>Eliminar tu cuenta es <strong>definitivo</strong>: no se puede deshacer.</p>
+
+    <button type="button" class="btn btn-outline-danger" id="btnAbrirEliminacion"
+            data-bs-toggle="collapse" data-bs-target="#bloqueEliminacion" aria-expanded="@(abrirEliminacion ? "true" : "false")" aria-controls="bloqueEliminacion">
+        Quiero eliminar mi cuenta
+    </button>
+
+    <div class="collapse @(abrirEliminacion ? "show" : "")" id="bloqueEliminacion">
+        <div class="alert alert-danger" role="alert">
+            <strong>Se perderán los datos.</strong> Al eliminar tu cuenta:
+            <ul class="mb-0 mt-2">
+                @if (Model.Resumen.EstaVacia)
+                {
+                    <li>Se borrará tu usuario <strong>@Model.NombreUsuario</strong>. No tienes torneos ni equipos.</li>
+                }
+                else
+                {
+                    <li>Se borrará tu usuario <strong>@Model.NombreUsuario</strong> y no podrás volver a entrar con él.</li>
+                    @if (Model.Resumen.TorneosOrganizados > 0)
+                    {
+                        <li>
+                            Se eliminarán los <strong>@Model.Resumen.TorneosOrganizados</strong> torneo(s) que organizas, con todo su contenido:
+                            fases, calendario, partidos, resultados y eventos, y los <strong>@Model.Resumen.EquiposEnSusTorneos</strong> equipo(s)
+                            inscritos en ellos (también los de otras personas) con sus jugadores.
+                        </li>
+                    }
+                    @if (Model.Resumen.EquiposQueSeBorran > 0)
+                    {
+                        <li>
+                            Se eliminarán <strong>@Model.Resumen.EquiposQueSeBorran</strong> equipo(s) que inscribiste en torneos de otras personas
+                            que aún no empezaron, con sus jugadores.
+                        </li>
+                    }
+                    @if (Model.Resumen.EquiposQueSeTraspasan > 0)
+                    {
+                        <li>
+                            <strong>@Model.Resumen.EquiposQueSeTraspasan</strong> equipo(s) que inscribiste en torneos ya empezados o terminados
+                            se conservarán y pasarán a su organizador, para no romper el calendario ni los resultados.
+                        </li>
+                    }
+                }
+                <li>Los partidos que hayas arbitrado y los eventos que hayas registrado se conservan, pero sin tu nombre.</li>
+            </ul>
+        </div>
+
+        <form asp-action="EliminarCuenta" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Eliminacion.PasswordActual" class="form-label"></label>
+                <input asp-for="Eliminacion.PasswordActual" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Eliminacion.PasswordActual" class="text-danger"></span>
+            </div>
+
+            @* El tag helper genera el <input type=checkbox> y, DESPUÉS, el hidden "false" (el orden correcto).
+               data-val-required: mensaje en español para la validación del navegador (marcar la casilla es obligatorio). *@
+            <div class="form-check mb-3">
+                <input asp-for="Eliminacion.Confirmo" class="form-check-input"
+                       data-val-required="Marca la casilla para confirmar que entiendes que los datos se perderán." />
+                <label asp-for="Eliminacion.Confirmo" class="form-check-label"></label>
+                <div><span asp-validation-for="Eliminacion.Confirmo" class="text-danger"></span></div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-danger">Eliminar mi cuenta definitivamente</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#bloqueEliminacion">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Nota: nunca mostramos PasswordHash ni volvemos a escribir una contraseña en pantalla. *@
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

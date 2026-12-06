@@ -38,13 +38,18 @@
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link @Activo(controlador == "Torneos" && accion != "Buscar")" asp-controller="Torneos" asp-action="Index">Mis torneos</a>
-                            </li>
+                            @* "Mis torneos" ahora vive en el menú de usuario (a la derecha) *@
                             @* "Solicitudes de inscripción": solo aparece si el usuario organiza torneos con aprobación *@
                             @await Component.InvokeAsync("SolicitudesNav")
                             @* "Mis partidos": solo aparece si el usuario es árbitro designado en algún partido *@
                             @await Component.InvokeAsync("PartidosNav")
+                        }
+                        else
+                        {
+                            @* Ayuda y Soporte es pública: quien no inició sesión la encuentra aquí *@
+                            <li class="nav-item">
+                                <a class="nav-link @Activo(controlador == "Home" && accion == "Ayuda")" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
+                            </li>
                         }
                     </ul>
 
@@ -52,16 +57,24 @@
                     <ul class="navbar-nav align-items-md-center gap-md-2 mt-2 mt-md-0">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link fp-user @Activo(controlador == "Cuenta" && accion == "Perfil")" asp-controller="Cuenta" asp-action="Perfil">
+                            @* Menú de usuario (Paso 8, P8-3): Mi cuenta, Mis torneos, Ayuda y Soporte y Cerrar sesión *@
+                            <li class="nav-item dropdown">
+                                <a class="nav-link fp-user dropdown-toggle @Activo((controlador == "Cuenta" && accion == "Perfil") || (controlador == "Torneos" && accion == "Index") || (controlador == "Home" && accion == "Ayuda"))"
+                                   href="#" id="menuUsuario" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <strong>@User.Identity.Name</strong>
                                 </a>
-                            </li>
-                            <li class="nav-item">
-                                @* Cerrar sesión es un POST con token antiforgery (lo agrega el form automáticamente) *@
-                                <form asp-controller="Cuenta" asp-action="Logout" method="post">
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
-                                </form>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
+                                    <li><a class="dropdown-item" asp-controller="Cuenta" asp-action="Perfil">Mi cuenta</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Torneos" asp-action="Index">Mis torneos</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Home" asp-action="Ayuda">Ayuda y Soporte</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        @* Cerrar sesión es un POST con token antiforgery (lo agrega el form automáticamente) *@
+                                        <form asp-controller="Cuenta" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                                        </form>
+                                    </li>
+                                </ul>
                             </li>
                         }
                         else
@@ -106,7 +119,10 @@
     <footer class="fp-footer">
         <div class="container d-flex justify-content-between">
             <span>&copy; 2026 · FairPlay</span>
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+            <span class="d-flex gap-3">
+                <a asp-area="" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
+            </span>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

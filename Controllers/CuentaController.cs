@@ -12,11 +12,12 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace FairPlay.Controllers;
 
 /// <summary>
-/// Registro, inicio y cierre de sesión. Es un controlador "delgado": valida lo básico del
+/// Registro, inicio y cierre de sesión y (Paso 8) la página "Mi cuenta". Es un controlador "delgado": valida lo básico del
 /// formulario y delega el trabajo real en IServicioCuentas.
-/// Rutas: /Cuenta/Registro, /Cuenta/Login, /Cuenta/Logout, /Cuenta/Perfil
+/// Rutas: /Cuenta/Registro, /Cuenta/Login, /Cuenta/Logout, /Cuenta/Perfil (Mi cuenta),
+/// /Cuenta/CambiarNombre, /Cuenta/CambiarPassword, /Cuenta/EliminarCuenta
 /// </summary>
-public class CuentaController : Controller
+public class CuentaController : ControladorBase
 {
     private readonly IServicioCuentas _cuentas;
     private readonly ILogger<CuentaController> _logger;
@@ -140,26 +141,122 @@ public class CuentaController : Controller
     }
 
     // ------------------------------------------------------------------
-    // PERFIL (página protegida de prueba)
+    // MI CUENTA (Paso 8, P8-3)
     // ------------------------------------------------------------------
 
-    // GET: /Cuenta/Perfil  -> solo con sesión iniciada. Sirve para probar [Authorize] y returnUrl.
+    // GET: /Cuenta/Perfil  -> página "Mi cuenta": datos, cambiar nombre, cambiar contraseña y eliminar cuenta.
+    // Se mantiene la ruta /Cuenta/Perfil (el menú de usuario la enlaza como "Mi cuenta").
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> Perfil()
     {
-        // El id sale de la cookie (claim); los demás datos se leen de la base de datos.
-        var idUsuario = User.ObtenerIdUsuario();
-        var usuario = idUsuario is null ? null : await _cuentas.ObtenerPorIdAsync(idUsuario.Value);
+        var modelo = await ConstruirModeloAsync();
 
-        if (usuario is null)
+        // La cookie existe pero el usuario ya no está en la BD: cerramos esa sesión inválida.
+        return modelo is null ? await CerrarSesionInvalidaAsync() : View(modelo);
+    }
+
+    // POST: /Cuenta/CambiarNombre
+    // [Bind(Prefix = ...)] toma solo los campos "CambioNombre.*" del formulario (ver MiCuentaViewModel).
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)] // pide la contraseña actual: también es un punto de fuerza bruta
+    public async Task<IActionResult> CambiarNombre([Bind(Prefix = nameof(MiCuentaViewModel.CambioNombre))] CambiarNombreViewModel formulario)
+    {
+        if (!ModelState.IsValid)
         {
-            // La cookie existe pero el usuario ya no está en la BD: cerramos esa sesión inválida.
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction(nameof(Login));
+            return await MostrarConErroresAsync(m => m.CambioNombre = formulario);
         }
 
-        return View(usuario);
+        var resultado = await _cuentas.CambiarNombreUsuarioAsync(IdUsuarioActual, formulario.PasswordActual, formulario.NombreNuevo);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (!resultado.Exito)
+        {
+            AgregarError(nameof(MiCuentaViewModel.CambioNombre), resultado);
+            return await MostrarConErroresAsync(m => m.CambioNombre = formulario);
+        }
+
+        // El nombre de usuario viaja DENTRO de la cookie (claim Name): hay que emitir una cookie nueva
+        // para que la barra de navegación muestre el nombre nuevo. Se conserva si la sesión era persistente.
+        await IniciarSesionAsync(resultado.Valor!, await SesionEsPersistenteAsync());
+
+        TempData["Mensaje"] = $"Listo: ahora tu nombre de usuario es {resultado.Valor!.NombreUsuario}.";
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    // POST: /Cuenta/CambiarPassword
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> CambiarPassword([Bind(Prefix = nameof(MiCuentaViewModel.CambioPassword))] CambiarPasswordViewModel formulario)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await MostrarConErroresAsync(m => m.CambioPassword = formulario);
+        }
+
+        var resultado = await _cuentas.CambiarPasswordAsync(IdUsuarioActual, formulario.PasswordActual, formulario.PasswordNueva);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (!resultado.Exito)
+        {
+            AgregarError(nameof(MiCuentaViewModel.CambioPassword), resultado);
+            return await MostrarConErroresAsync(m => m.CambioPassword = formulario);
+        }
+
+        // La sesión actual sigue abierta (la cookie no guarda la contraseña).
+        TempData["Mensaje"] = "Contraseña actualizada.";
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    // POST: /Cuenta/EliminarCuenta
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> EliminarCuenta([Bind(Prefix = nameof(MiCuentaViewModel.Eliminacion))] EliminarCuentaViewModel formulario)
+    {
+        // Sin la casilla marcada no se continúa (el formulario también lo exige en el navegador, pero un POST puede enviarse a mano).
+        if (!formulario.Confirmo)
+        {
+            ModelState.AddModelError(
+                $"{nameof(MiCuentaViewModel.Eliminacion)}.{nameof(EliminarCuentaViewModel.Confirmo)}",
+                "Marca la casilla para confirmar que entiendes que los datos se perderán.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await MostrarConErroresAsync(m => m.Eliminacion = formulario, abrirEliminacion: true);
+        }
+
+        var resultado = await _cuentas.EliminarCuentaAsync(IdUsuarioActual, formulario.PasswordActual);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (!resultado.Exito)
+        {
+            AgregarError(nameof(MiCuentaViewModel.Eliminacion), resultado);
+            return await MostrarConErroresAsync(m => m.Eliminacion = formulario, abrirEliminacion: true);
+        }
+
+        // La cuenta ya no existe: cerramos la sesión y volvemos al inicio.
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        TempData["Mensaje"] = "Tu cuenta y sus datos se eliminaron. ¡Gracias por haber usado FairPlay!";
+        return RedirectToAction("Index", "Home");
     }
 
     // GET: /Cuenta/AccesoDenegado -> ASP.NET redirige aquí si hay sesión pero faltan permisos.
@@ -173,6 +270,67 @@ public class CuentaController : Controller
     // ------------------------------------------------------------------
     // Método auxiliar privado
     // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Arma el modelo de "Mi cuenta" con los datos actuales de la BD. Devuelve null si el usuario ya no existe.
+    /// </summary>
+    private async Task<MiCuentaViewModel?> ConstruirModeloAsync()
+    {
+        // El id sale de la cookie (claim); los demás datos se leen de la base de datos.
+        var idUsuario = User.ObtenerIdUsuario();
+        var usuario = idUsuario is null ? null : await _cuentas.ObtenerPorIdAsync(idUsuario.Value);
+
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        return new MiCuentaViewModel
+        {
+            NombreUsuario = usuario.NombreUsuario,
+            Email = usuario.Email,
+            FechaRegistro = usuario.FechaRegistro,
+            Resumen = await _cuentas.ObtenerResumenAsync(usuario.IdUsuario)
+        };
+    }
+
+    /// <summary>
+    /// Vuelve a mostrar "Mi cuenta" con los errores del formulario que falló. Los otros dos formularios
+    /// quedan vacíos (y nunca se vuelve a escribir una contraseña en pantalla).
+    /// </summary>
+    private async Task<IActionResult> MostrarConErroresAsync(Action<MiCuentaViewModel> colocarFormulario, bool abrirEliminacion = false)
+    {
+        var modelo = await ConstruirModeloAsync();
+
+        if (modelo is null)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        colocarFormulario(modelo);
+        ViewData["AbrirEliminacion"] = abrirEliminacion; // la vista deja desplegado el bloque de "Eliminar cuenta"
+        return View(nameof(Perfil), modelo);
+    }
+
+    /// <summary>Asocia el error del servicio al campo del formulario (o al formulario completo si no hay campo).</summary>
+    private void AgregarError(string prefijo, ResultadoServicio<Usuario> resultado)
+    {
+        var clave = string.IsNullOrEmpty(resultado.Campo) ? string.Empty : $"{prefijo}.{resultado.Campo}";
+        ModelState.AddModelError(clave, resultado.Mensaje ?? "No se pudo completar la operación.");
+    }
+
+    private async Task<IActionResult> CerrarSesionInvalidaAsync()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return RedirectToAction(nameof(Login));
+    }
+
+    /// <summary>true si la cookie actual es persistente (se marcó "Mantener la sesión iniciada").</summary>
+    private async Task<bool> SesionEsPersistenteAsync()
+    {
+        var autenticacion = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return autenticacion.Properties?.IsPersistent ?? false;
+    }
 
     /// <summary>
     /// Crea la cookie de sesión. Solo guardamos la identidad (id y nombre); NO guardamos roles

@@ -1,0 +1,110 @@
+@* NUEVO (Paso 8, P8-3). Ayuda y Soporte: página estática y PÚBLICA, con preguntas frecuentes por rol. *@
+@{
+    ViewData["Title"] = "Ayuda y Soporte";
+
+    const string CorreoSoporte = "ajpm727@gmail.com";
+
+    // Cada bloque es un rol; cada pregunta, un par (pregunta, respuesta). Se dibujan con un acordeón de Bootstrap.
+    var bloques = new List<(string Id, string Titulo, string Intro, (string Pregunta, string Respuesta)[] Preguntas)>
+    {
+        ("cuenta", "Mi cuenta", "Sirve para todos los roles.", new[]
+        {
+            ("¿Necesito una cuenta para ver un torneo?",
+             "No. Para ver un torneo solo hace falta conocer su código de 8 caracteres (opción «Buscar torneo»). Una cuenta es necesaria para crear torneos, inscribir equipos o arbitrar partidos."),
+            ("¿Cómo cambio mi nombre de usuario o mi contraseña?",
+             "Abre el menú con tu nombre (arriba a la derecha) y entra en «Mi cuenta». Ahí hay un formulario para cada cambio, y en ambos tienes que escribir tu contraseña actual. El correo, por ahora, no se puede cambiar."),
+            ("¿Qué pasa con mi sesión en otros dispositivos si cambio la contraseña?",
+             "Las sesiones que ya estén abiertas en otros dispositivos siguen válidas hasta que caduquen (8 horas sin actividad). Si usaste un equipo ajeno, cierra la sesión desde ahí o espera a que caduque."),
+            ("¿Cómo elimino mi cuenta?",
+             "En «Mi cuenta», al final, está «Eliminar cuenta». Te pide tu contraseña y una confirmación. Es definitivo: se borran los torneos que organizas (con sus equipos, jugadores y partidos) y los equipos que inscribiste en torneos que aún no empezaron. Los equipos que inscribiste en torneos ya empezados o terminados pasan a su organizador."),
+            ("Olvidé mi contraseña.",
+             "Todavía no hay recuperación automática. Escríbenos al correo de soporte indicando tu nombre de usuario y te ayudamos.")
+        }),
+        ("organizador", "Soy organizador", "Creas y administras torneos.", new[]
+        {
+            ("¿Cómo creo un torneo?",
+             "Inicia sesión y pulsa «Crear torneo» (también está en «Mis torneos», dentro del menú de tu nombre). Eliges el formato (Liga, Copa, Grupos + Copa o Sistema Suizo), los puntos por victoria, empate y derrota, y el modo de inscripción."),
+            ("¿Qué es el código del torneo?",
+             "Cada torneo tiene un código de 8 caracteres. Un torneo solo se ve si se conoce su código, así que compártelo con los equipos y con quienes quieran seguirlo."),
+            ("¿Qué significan los modos de inscripción?",
+             "Cerrada: solo tú inscribes equipos. Con aprobación: otras personas inscriben su equipo y tú lo apruebas o lo rechazas (las solicitudes pendientes aparecen en «Solicitudes»). Automática: los equipos inscritos por otros usuarios quedan aprobados de inmediato."),
+            ("¿Cómo empieza el torneo y se genera el calendario?",
+             "Cuando tengas los equipos aprobados, inicias el torneo desde su página y se genera el calendario según el formato. El Sistema Suizo necesita al menos 4 equipos y se juega ronda por ronda: la siguiente se genera cuando terminó la actual."),
+            ("¿Cómo designo un árbitro?",
+             "En cada partido con rival puedes designar a un árbitro, que debe tener cuenta en FairPlay. También puedes cambiar la fecha y la hora mientras el partido no se esté jugando ni haya terminado."),
+            ("¿Cómo termino el torneo?",
+             "En Liga y Sistema Suizo el cierre es manual: lo haces tú cuando se hayan jugado todos los partidos. Mientras tanto puedes consultar posiciones, goleadores y disciplina."),
+            ("¿Puedo llenar un torneo de prueba rápidamente?",
+             "Sí. Al crear el torneo hay una casilla de llenado automático que crea la cantidad de equipos que indiques, cada uno con 7 jugadores. Sirve para probar el funcionamiento.")
+        }),
+        ("responsable", "Soy responsable de un equipo", "Inscribes y administras tu equipo.", new[]
+        {
+            ("¿Cómo inscribo mi equipo?",
+             "Busca el torneo con su código en «Buscar torneo» y pulsa para inscribir tu equipo. Necesitas una cuenta. Según el modo de inscripción, tu equipo queda aprobado al instante o pendiente de que el organizador decida."),
+            ("¿Qué significan Pendiente, Aprobado y Rechazado?",
+             "Pendiente: el organizador aún no decidió. Aprobado: tu equipo participa. Rechazado: el organizador no lo aceptó."),
+            ("¿Qué datos necesita un jugador?",
+             "Nombre, posición (Arquero, Defensa, Medio campo o Delantero) y dorsal. El dorsal no se puede repetir dentro del mismo equipo y solo puede haber un capitán."),
+            ("¿Puedo ponerle escudo a mi equipo?",
+             "Sí, con una imagen PNG, JPG o WebP de hasta 2 MB. Es opcional."),
+            ("¿Puedo eliminar mi equipo o sus jugadores?",
+             "Mientras el torneo no haya empezado, sí. Una vez iniciado, el equipo ya tiene calendario y no se puede quitar.")
+        }),
+        ("arbitro", "Soy árbitro", "Te designan en partidos concretos.", new[]
+        {
+            ("¿Cómo sé qué partidos arbitro?",
+             "Cuando un organizador te designa en algún partido, aparece «Mis partidos» en la barra de navegación, con la cantidad de partidos en vivo y por jugar."),
+            ("¿Qué puedo hacer en un partido?",
+             "Pasarlo de Programado a En vivo, y de En vivo a Finalizado o Suspendido. Solo el organizador puede reabrir un partido finalizado o reprogramar uno suspendido."),
+            ("¿Cómo registro goles y tarjetas?",
+             "Con el partido En vivo, desde su página registras goles, autogoles y tarjetas. El marcador se actualiza solo. Si un jugador recibe una segunda amarilla, se le agrega la roja automáticamente. Si te equivocas, el organizador puede corregir eventos también con el partido Finalizado.")
+        }),
+        ("espectador", "Solo quiero seguir un torneo", "No necesitas cuenta.", new[]
+        {
+            ("¿Cómo sigo un torneo?",
+             "Escribe el código en «Buscar torneo». Verás sus equipos, el calendario y los resultados, la tabla de posiciones, los goleadores y la disciplina, según el formato del torneo."),
+            ("No encuentro el torneo.",
+             "Revisa que el código tenga 8 caracteres y que no confundas letras y números parecidos: los códigos no usan la I, la O, el 0 ni el 1. Si sigue sin aparecer, pídele el código otra vez al organizador.")
+        })
+    };
+}
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">Ayuda</div>
+        <h1>Ayuda y Soporte</h1>
+    </div>
+</div>
+
+<div class="fp-card mb-4">
+    <p class="mb-2">Aquí están las respuestas a las dudas más comunes, ordenadas según lo que hagas en FairPlay.</p>
+    <p class="mb-0 text-muted">¿No encuentras lo que buscas? Escríbenos a
+        <a href="mailto:@(CorreoSoporte)?subject=Ayuda%20con%20FairPlay">@(CorreoSoporte)</a>
+        y cuéntanos qué pasó (indica tu nombre de usuario si tienes cuenta).</p>
+</div>
+
+@foreach (var bloque in bloques)
+{
+    <section class="fp-card mb-4" aria-labelledby="titulo-@bloque.Id">
+        <div class="fp-section-title" id="titulo-@bloque.Id">@bloque.Titulo</div>
+        <p class="text-muted small mb-3">@bloque.Intro</p>
+
+        <div class="accordion" id="acordeon-@bloque.Id">
+            @for (var i = 0; i < bloque.Preguntas.Length; i++)
+            {
+                var idItem = $"{bloque.Id}-{i}";
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#respuesta-@idItem" aria-expanded="false" aria-controls="respuesta-@idItem">
+                            @bloque.Preguntas[i].Pregunta
+                        </button>
+                    </h2>
+                    <div id="respuesta-@idItem" class="accordion-collapse collapse" data-bs-parent="#acordeon-@bloque.Id">
+                        <div class="accordion-body">@bloque.Preguntas[i].Respuesta</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}

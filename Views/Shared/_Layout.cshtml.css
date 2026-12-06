@@ -3,3 +3,32 @@
 a.navbar-brand {
   white-space: normal;
 }
+
+/* NUEVO (Paso 8, P8-3): menú desplegable de usuario. Usa las variables fp-* del diseño global. */
+.fp-nav .dropdown-menu {
+  min-width: 13rem;
+  padding: .4rem;
+  background: var(--fp-surface);
+  border: 1px solid var(--fp-line);
+  border-radius: var(--fp-radius-sm);
+  box-shadow: 0 8px 24px rgba(15, 26, 20, .08);
+}
+
+.fp-nav .dropdown-item {
+  color: var(--fp-ink);
+  font-size: .93rem;
+  font-weight: 500;
+  border-radius: 8px;
+  padding: .45rem .75rem;
+}
+
+.fp-nav .dropdown-item:hover,
+.fp-nav .dropdown-item:focus,
+.fp-nav .dropdown-item:active {
+  color: var(--fp-ink);
+  background: var(--fp-pitch-soft);
+}
+
+.fp-nav .dropdown-divider {
+  border-color: var(--fp-line);
+}

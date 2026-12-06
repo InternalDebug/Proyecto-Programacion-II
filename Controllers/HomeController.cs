@@ -25,6 +25,17 @@ public class HomeController : Controller
     }
 
     /// <summary>
+    /// NUEVO (Paso 8, P8-3). Página "Ayuda y Soporte": preguntas frecuentes por rol y correo de contacto.
+    /// Es PÚBLICA (sin [Authorize]): cualquiera puede leerla, tenga o no sesión iniciada.
+    /// Ruta: /Ayuda (ruta por atributo; los enlaces la generan con asp-controller="Home" asp-action="Ayuda").
+    /// </summary>
+    [HttpGet("/Ayuda")]
+    public IActionResult Ayuda()
+    {
+        return View();
+    }
+
+    /// <summary>
     /// Página de error. La llaman dos mecanismos de Program.cs:
     ///   - UseExceptionHandler("/Home/Error")                       -> excepciones no controladas (500), sin parámetro.
     ///   - UseStatusCodePagesWithReExecute("/Home/Error", "?codigo={0}") -> 400, 403, 404, 429... con su código.
