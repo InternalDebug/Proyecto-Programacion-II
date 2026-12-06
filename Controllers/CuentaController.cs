@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FairPlay.Controllers;
 
@@ -18,10 +19,12 @@ namespace FairPlay.Controllers;
 public class CuentaController : Controller
 {
     private readonly IServicioCuentas _cuentas;
+    private readonly ILogger<CuentaController> _logger;
 
-    public CuentaController(IServicioCuentas cuentas)
+    public CuentaController(IServicioCuentas cuentas, ILogger<CuentaController> logger)
     {
         _cuentas = cuentas;
+        _logger = logger;
     }
 
     // ------------------------------------------------------------------
@@ -43,6 +46,7 @@ public class CuentaController : Controller
     // POST: /Cuenta/Registro  -> procesa el formulario
     [HttpPost]
     [ValidateAntiForgeryToken] // rechaza formularios que no vengan de nuestra propia página (CSRF)
+    [EnableRateLimiting(LimitadorAcceso.Politica)] // NUEVO (Paso 8): máximo de intentos por minuto y por IP
     public async Task<IActionResult> Registro(RegistroViewModel modelo)
     {
         // 1) Validaciones de los atributos del ViewModel (largo, formato, contraseñas iguales...)
@@ -88,6 +92,7 @@ public class CuentaController : Controller
     // POST: /Cuenta/Login
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)] // NUEVO (Paso 8): frena la fuerza bruta de contraseñas
     public async Task<IActionResult> Login(LoginViewModel modelo)
     {
         if (!ModelState.IsValid)
@@ -99,6 +104,11 @@ public class CuentaController : Controller
 
         if (usuario is null)
         {
+            // NUEVO (Paso 8): dejamos constancia del intento fallido. Se registra solo la IP, NUNCA lo que se
+            // escribió en el formulario: mucha gente teclea su contraseña en el campo de usuario por error
+            // y no debe acabar guardada en los registros.
+            _logger.LogWarning("Inicio de sesión fallido desde la IP {Ip}.", HttpContext.Connection.RemoteIpAddress);
+
             // Mensaje único y genérico: no revelamos si falló el usuario o la contraseña.
             ModelState.AddModelError(string.Empty, "Usuario o contraseña incorrectos.");
             return View(modelo);

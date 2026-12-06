@@ -1,13 +1,49 @@
 @model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    // NUEVO (Paso 8): el texto cambia según el código HTTP que recibe la vista (ver HomeController.Error).
+    string etiqueta;
+    string titulo;
+    string mensaje;
+
+    switch (Model.Codigo)
+    {
+        case 400:
+            etiqueta = "Jugada anulada";
+            titulo = "Solicitud no válida";
+            mensaje = "El formulario caducó o no se pudo verificar. Vuelve a cargar la página e inténtalo de nuevo.";
+            break;
+        case 403:
+            etiqueta = "Tarjeta roja";
+            titulo = "Acceso denegado";
+            mensaje = "No tienes permiso para ver esta página.";
+            break;
+        case 404:
+            etiqueta = "Tiro fuera";
+            titulo = "Página no encontrada";
+            mensaje = "La dirección no existe, o el torneo o partido que buscas no está disponible. Revisa el código del torneo.";
+            break;
+        case 429:
+            etiqueta = "Pausa técnica";
+            titulo = "Demasiados intentos";
+            mensaje = Model.EsperaSegundos is int segundos
+                ? $"Hiciste demasiados intentos seguidos. Espera {segundos} segundos e inténtalo de nuevo."
+                : "Hiciste demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.";
+            break;
+        default:
+            etiqueta = "Fuera de juego";
+            titulo = "Ocurrió un error";
+            mensaje = "No pudimos procesar tu solicitud. Inténtalo de nuevo en unos instantes.";
+            break;
+    }
+
+    ViewData["Title"] = titulo;
 }
 
 <div class="fp-empty mx-auto" style="max-width: 560px;">
     <div class="fp-empty__ball" aria-hidden="true"></div>
-    <div class="fp-eyebrow">Fuera de juego</div>
-    <h1 class="h3">Ocurrió un error</h1>
-    <p>No pudimos procesar tu solicitud. Inténtalo de nuevo en unos instantes.</p>
+    <div class="fp-eyebrow">@etiqueta</div>
+    <h1 class="h3">@titulo</h1>
+    <p>@mensaje</p>
 
     @if (Model.ShowRequestId)
     {

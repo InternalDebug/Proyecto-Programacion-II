@@ -10,4 +10,13 @@ public class ErrorViewModel
     public string? RequestId { get; set; }
 
     public bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    /// <summary>
+    /// NUEVO (Paso 8): código HTTP que se explica en la página (400, 403, 404, 429 o 500).
+    /// La vista elige el título y el texto según este valor.
+    /// </summary>
+    public int Codigo { get; set; } = 500;
+
+    /// <summary>NUEVO (Paso 8): solo en el 429; segundos que faltan para poder volver a intentarlo.</summary>
+    public int? EsperaSegundos { get; set; }
 }
