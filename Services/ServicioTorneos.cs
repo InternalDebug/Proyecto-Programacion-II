@@ -93,6 +93,13 @@ public class ServicioTorneos : IServicioTorneos
 
     public async Task<ResultadoServicio<Torneo>> CrearAsync(int idUsuario, TorneoFormViewModel datos)
     {
+        // NUEVO (Paso 8, P8-4): sin el correo verificado no se crean torneos. Se consulta la BD (no la cookie) para que
+        // la regla valga aunque alguien envíe el POST a mano o tenga una sesión abierta de antes de verificar.
+        if (!await _contexto.Usuarios.AnyAsync(u => u.IdUsuario == idUsuario && u.EmailVerificado))
+        {
+            return ResultadoServicio<Torneo>.Invalido(string.Empty, ReglasCuenta.MensajeCorreoSinVerificar);
+        }
+
         // NUEVO (Paso 8, P8-2): LLENADO AUTOMÁTICO. Si está marcado, el torneo y sus equipos con jugadores deben
         // guardarse "todo o nada". Para eso se abre una transacción explícita ANTES de guardar el torneo:
         // si algo falla después, el método termina sin Commit y al cerrarse el "await using" la BD deshace

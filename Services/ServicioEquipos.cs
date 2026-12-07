@@ -478,6 +478,14 @@ public class ServicioEquipos : IServicioEquipos
     /// </summary>
     private async Task<string?> MotivoNoPuedeInscribirAsync(Torneo torneo, int idUsuario)
     {
+        // NUEVO (Paso 8, P8-4): sin el correo verificado no se inscriben equipos (tampoco en un torneo propio).
+        // Como ObtenerTorneoParaInscribirAsync e InscribirAsync pasan por aquí, el formulario, el botón del detalle del
+        // torneo y el POST quedan cubiertos con una sola comprobación.
+        if (!await _contexto.Usuarios.AnyAsync(u => u.IdUsuario == idUsuario && u.EmailVerificado))
+        {
+            return ReglasCuenta.MensajeCorreoSinVerificar;
+        }
+
         bool esOrganizador = torneo.IdOrganizador == idUsuario;
 
         switch (torneo.Estado)

@@ -31,6 +31,26 @@ builder.Services.AddDbContext<FairPlayContext>(o => o.UseSqlite(cadenaConexion))
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.AddScoped<IServicioCuentas, ServicioCuentas>();
 
+// --- Verificación de correo y "Olvidé mi contraseña" (Paso 8, P8-4) ---
+// El envío de correo se elige UNA vez al arrancar:
+//  - Con credenciales en la sección "Correo" (Correo:Usuario y Correo:Password, guardadas con User Secrets): SMTP real (Gmail) con MailKit.
+//  - Sin credenciales: MODO DESARROLLO, el correo (con su código) se escribe en la consola y no se envía nada.
+// Si cambias los secretos, reinicia la aplicación (esto se lee solo al arrancar).
+builder.Services.Configure<OpcionesCorreo>(builder.Configuration.GetSection(OpcionesCorreo.Seccion));
+
+var opcionesCorreo = builder.Configuration.GetSection(OpcionesCorreo.Seccion).Get<OpcionesCorreo>() ?? new OpcionesCorreo();
+
+if (opcionesCorreo.EstaConfigurado)
+{
+    builder.Services.AddSingleton<IServicioCorreo, ServicioCorreoSmtp>();
+}
+else
+{
+    builder.Services.AddSingleton<IServicioCorreo, ServicioCorreoConsola>();
+}
+
+builder.Services.AddScoped<IServicioVerificacion, ServicioVerificacion>();
+
 // --- Servicio de gestion de torneos ---
 builder.Services.AddScoped<IServicioTorneos, ServicioTorneos>();
 

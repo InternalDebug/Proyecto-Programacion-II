@@ -23,7 +23,18 @@
         </div>
         <div class="fp-fact">
             <dt>Correo</dt>
-            <dd>@Model.Email</dd>
+            <dd>
+                @Model.Email
+                @if (Model.EmailVerificado)
+                {
+                    <span class="fp-badge fp-badge--aprobado">Verificado</span>
+                }
+                else
+                {
+                    <span class="fp-badge fp-badge--pendiente">Sin verificar</span>
+                    <a class="ms-1 small" asp-action="VerificarCorreo">Verificar ahora</a>
+                }
+            </dd>
         </div>
         <div class="fp-fact">
             <dt>Miembro desde</dt>

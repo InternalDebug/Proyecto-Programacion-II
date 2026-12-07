@@ -33,6 +33,7 @@ DROP TABLE   IF EXISTS equipo;
 DROP TABLE   IF EXISTS grupo;
 DROP TABLE   IF EXISTS fase;
 DROP TABLE   IF EXISTS torneo;
+DROP TABLE   IF EXISTS codigo_verificacion;
 DROP TABLE   IF EXISTS usuario;
 
 /* ---------------------------------------------------------------------
@@ -49,8 +50,29 @@ CREATE TABLE usuario (
     email           TEXT    NOT NULL COLLATE NOCASE UNIQUE
         CHECK (length(email) <= 254 AND email LIKE '_%@_%._%'),
     password_hash   TEXT    NOT NULL,                  -- nunca la contrasena en claro
+    -- Paso 8 (P8-4): 0 = correo sin verificar (no puede crear torneos ni inscribir equipos), 1 = verificado
+    email_verificado INTEGER NOT NULL DEFAULT 0 CHECK (email_verificado IN (0, 1)),
     fecha_registro  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+-- CODIGO_VERIFICACION (Paso 8, P8-4) ---------------------------------
+-- Codigos de 6 digitos enviados por correo para verificar el correo o recuperar la contrasena.
+-- Solo se guarda el HASH del codigo (nunca el codigo). Fechas en UTC con el formato de datetime('now').
+-- usado = 1 cuando el codigo se canjeo o se reemplazo por uno nuevo. intentos = veces que se probo un codigo.
+CREATE TABLE codigo_verificacion (
+    id_codigo        INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_usuario       INTEGER NOT NULL
+        REFERENCES usuario (id_usuario) ON DELETE CASCADE,
+    proposito        TEXT    NOT NULL
+        CHECK (proposito IN ('VerificarCorreo', 'RecuperarPassword')),
+    codigo_hash      TEXT    NOT NULL,
+    fecha_creacion   TEXT    NOT NULL DEFAULT (datetime('now')),
+    fecha_caducidad  TEXT    NOT NULL,
+    intentos         INTEGER NOT NULL DEFAULT 0 CHECK (intentos >= 0),
+    usado            INTEGER NOT NULL DEFAULT 0 CHECK (usado IN (0, 1)),
+    CHECK (fecha_caducidad > fecha_creacion)
+);
+CREATE INDEX ix_codigo_usuario ON codigo_verificacion (id_usuario, proposito, id_codigo);
 
 -- TORNEO -------------------------------------------------------------
 -- codigo: 8 caracteres de un alfabeto de 32 simbolos (sin I, O, 0, 1).
@@ -424,10 +446,10 @@ GROUP BY e.id_torneo, j.id_jugador, j.nombre, j.apellido, e.id_equipo, e.nombre;
    Quita el comentario de este bloque para probar el esquema y las vistas.
    --------------------------------------------------------------------- */
 
-INSERT INTO usuario (nombre_usuario, email, password_hash) VALUES
-    ('organizador1', 'org@ejemplo.com',  'HASH_DE_EJEMPLO'),
-    ('arbitro1',     'arb@ejemplo.com',  'HASH_DE_EJEMPLO'),
-    ('delegado1',    'del@ejemplo.com',  'HASH_DE_EJEMPLO');
+INSERT INTO usuario (nombre_usuario, email, password_hash, email_verificado) VALUES
+    ('organizador1', 'org@ejemplo.com',  'HASH_DE_EJEMPLO', 1),
+    ('arbitro1',     'arb@ejemplo.com',  'HASH_DE_EJEMPLO', 1),
+    ('delegado1',    'del@ejemplo.com',  'HASH_DE_EJEMPLO', 1);
 
 INSERT INTO torneo (id_organizador, codigo, nombre, formato, estado, modo_inscripcion, max_equipos)
 VALUES (1, 'K7M2QX9P', 'Liga Interbarrial 2026', 'Liga', 'EnCurso', 'ConAprobacion', 8);

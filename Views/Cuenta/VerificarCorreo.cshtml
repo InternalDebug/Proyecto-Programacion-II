@@ -1,0 +1,86 @@
+@* Verificar correo (Paso 8, P8-4): escribir el código, reenviarlo o corregir el correo. *@
+@model FairPlay.ViewModels.VerificarCorreoViewModel
+@{
+    ViewData["Title"] = "Verificar correo";
+
+    // Tras un intento fallido de "Corregir correo" dejamos ese bloque desplegado para que se vean los errores.
+    var abrirCorreccion = ViewData["AbrirCorreccion"] is true;
+}
+
+<div class="fp-card fp-card--form mb-4">
+    <div class="fp-eyebrow">Mi cuenta</div>
+    <h1 class="h3 mb-3">Verifica tu correo</h1>
+
+    <p>
+        Te enviamos un código de 6 dígitos a <strong>@Model.Email</strong>.
+        Escríbelo aquí para confirmar que el correo es tuyo. El código caduca a los 15 minutos
+        y solo vale el último que te enviamos.
+    </p>
+
+    <form asp-action="VerificarCorreo" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="Verificacion.Codigo" class="form-label"></label>
+            <input asp-for="Verificacion.Codigo" class="form-control" inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="20" placeholder="123456" autofocus />
+            <span asp-validation-for="Verificacion.Codigo" class="text-danger"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Verificar correo</button>
+    </form>
+</div>
+
+<div class="fp-card fp-card--form mb-4">
+    <div class="fp-section-title">¿No te llegó el código?</div>
+
+    <p class="text-muted small">
+        Revisa la carpeta de spam. Puedes pedir un código nuevo cada 60 segundos (máximo 5 por hora);
+        el anterior deja de servir.
+    </p>
+
+    <form asp-action="ReenviarCodigo" method="post" class="mb-4">
+        @if (Model.SegundosEspera > 0)
+        {
+            <button type="submit" class="btn btn-outline-secondary" disabled>Reenviar código</button>
+            <span class="text-muted small ms-2">Podrás pedir otro en unos @Model.SegundosEspera segundos (recarga la página).</span>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-outline-secondary">Reenviar código</button>
+        }
+    </form>
+
+    <div class="fp-section-title">¿Te equivocaste de correo?</div>
+
+    <button type="button" class="btn btn-link p-0 mb-3" data-bs-toggle="collapse" data-bs-target="#bloqueCorreccion"
+            aria-expanded="@(abrirCorreccion ? "true" : "false")" aria-controls="bloqueCorreccion">
+        Corregir mi correo
+    </button>
+
+    <div class="collapse @(abrirCorreccion ? "show" : "")" id="bloqueCorreccion">
+        <p class="text-muted small">
+            Mientras no verifiques tu correo puedes cambiarlo. Te enviaremos el código al correo nuevo.
+        </p>
+
+        <form asp-action="CorregirCorreo" method="post">
+            <div class="mb-3">
+                <label asp-for="CorreccionCorreo.EmailNuevo" class="form-label"></label>
+                <input asp-for="CorreccionCorreo.EmailNuevo" class="form-control" autocomplete="email" />
+                <span asp-validation-for="CorreccionCorreo.EmailNuevo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CorreccionCorreo.PasswordActual" class="form-label"></label>
+                <input asp-for="CorreccionCorreo.PasswordActual" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="CorreccionCorreo.PasswordActual" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-outline-secondary">Cambiar correo y enviar código</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

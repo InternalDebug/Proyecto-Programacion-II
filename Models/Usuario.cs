@@ -30,6 +30,15 @@ public class Usuario
     [Column("password_hash")]
     public string PasswordHash { get; set; } = string.Empty;
 
+    /// <summary>
+    /// NUEVO (Paso 8, P8-4). SQL: email_verificado INTEGER NOT NULL DEFAULT 0 (0/1).
+    /// false = el usuario todavía no confirmó su correo: puede entrar y consultar, pero NO puede crear
+    /// torneos ni inscribir equipos (ver ReglasCuenta.MensajeCorreoSinVerificar).
+    /// </summary>
+    [Display(Name = "Correo verificado")]
+    [Column("email_verificado")]
+    public bool EmailVerificado { get; set; }
+
     [DataType(DataType.DateTime)]
     [Display(Name = "Fecha de registro")]
     [Column("fecha_registro")]
@@ -53,4 +62,7 @@ public class Usuario
 
     /// <summary>Eventos (goles, tarjetas) que este usuario registró.</summary>
     public ICollection<EventoPartido> EventosRegistrados { get; set; } = new List<EventoPartido>();
+
+    /// <summary>Códigos enviados por correo a este usuario (codigo_verificacion.id_usuario, ON DELETE CASCADE).</summary>
+    public ICollection<CodigoVerificacion> CodigosVerificacion { get; set; } = new List<CodigoVerificacion>();
 }

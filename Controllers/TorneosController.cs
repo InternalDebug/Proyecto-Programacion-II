@@ -35,11 +35,13 @@ public class TorneosController : ControladorBase
     private readonly IServicioEliminatoria _eliminatoria; // Entrega D: campeón de Copa y Grupos + Copa
     private readonly IServicioGrupos _grupos;             // Entrega D: panel de la fase de grupos
     private readonly IServicioSuizo _suizo;               // Entrega E: panel de las rondas del Sistema Suizo
+    private readonly IServicioCuentas _cuentas;           // Paso 8 (P8-4): saber si el correo está verificado
 
     public TorneosController(
         IServicioTorneos torneos, IServicioEquipos equipos, IServicioPosiciones posiciones, IServicioCierre cierre,
-        IServicioEliminatoria eliminatoria, IServicioGrupos grupos, IServicioSuizo suizo)
+        IServicioEliminatoria eliminatoria, IServicioGrupos grupos, IServicioSuizo suizo, IServicioCuentas cuentas)
     {
+        _cuentas = cuentas;
         _torneos = torneos;
         _equipos = equipos;
         _posiciones = posiciones;
@@ -169,8 +171,18 @@ public class TorneosController : ControladorBase
 
     // GET: /Torneos/Create -> formulario con los valores por defecto (3, 1, 0 puntos; Liga; Cerrada)
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
+        // NUEVO (Paso 8, P8-4): sin el correo verificado no se crean torneos. Se le avisa ANTES de llenar el formulario
+        // (el servicio lo vuelve a comprobar al guardar).
+        var usuario = await _cuentas.ObtenerPorIdAsync(IdUsuarioActual);
+
+        if (usuario is not null && !usuario.EmailVerificado)
+        {
+            TempData["Error"] = ReglasCuenta.MensajeCorreoSinVerificar;
+            return RedirectToAction("VerificarCorreo", "Cuenta");
+        }
+
         return View(new TorneoFormViewModel());
     }
 

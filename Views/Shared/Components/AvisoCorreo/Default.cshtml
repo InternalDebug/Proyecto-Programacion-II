@@ -1,0 +1,9 @@
+@* Aviso "Verifica tu correo" (lo dibuja AvisoCorreoViewComponent). No necesita modelo. *@
+
+<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+    <span>
+        <strong>Verifica tu correo.</strong>
+        Mientras no lo hagas no podrás crear torneos ni inscribir equipos.
+    </span>
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Cuenta" asp-action="VerificarCorreo">Verificar ahora</a>
+</div>

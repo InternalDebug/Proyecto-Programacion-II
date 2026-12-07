@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 
 namespace FairPlay.Services;
@@ -28,8 +29,19 @@ public static class ReglasCuenta
     /// <summary>Mensaje que se muestra cuando la contraseña actual escrita no coincide.</summary>
     public const string MensajePasswordIncorrecta = "La contraseña actual no es correcta.";
 
+    /// <summary>
+    /// NUEVO (P8-4). Mensaje cuando alguien con el correo sin verificar intenta crear un torneo o inscribir un equipo.
+    /// Lo usan ServicioTorneos, ServicioEquipos y TorneosController.
+    /// </summary>
+    public const string MensajeCorreoSinVerificar =
+        "Verifica tu correo electrónico para crear torneos e inscribir equipos. Pide o escribe tu código en «Verificar correo».";
+
+    /// <summary>Largo máximo de un correo (el CHECK del SQL y el estándar de correo).</summary>
+    public const int EmailMax = 254;
+
     private static readonly Regex RegexNombre = new(PatronNombre, RegexOptions.Compiled);
     private static readonly Regex RegexPassword = new(PatronPassword, RegexOptions.Compiled);
+    private static readonly Regex RegexEmail = new(@"^.+@.+\..+$", RegexOptions.Compiled);
 
     /// <summary>
     /// Devuelve null si el nombre de usuario es válido (ya sin espacios al inicio y al final),
@@ -50,6 +62,30 @@ public static class ReglasCuenta
         if (!RegexNombre.IsMatch(nombre))
         {
             return "El nombre de usuario solo puede tener letras, números, '_', '.' y '-'.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// NUEVO (P8-4). Devuelve null si el correo tiene un formato válido (usuario@dominio.ext), o el mensaje de error.
+    /// Mismas reglas que Models/Usuario.cs y RegistroViewModel (que copian el CHECK del SQL).
+    /// </summary>
+    public static string? ErrorEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return "El correo es obligatorio.";
+        }
+
+        if (email.Length > EmailMax)
+        {
+            return $"El correo no puede superar {EmailMax} caracteres.";
+        }
+
+        if (!RegexEmail.IsMatch(email) || !new EmailAddressAttribute().IsValid(email))
+        {
+            return "El correo no tiene un formato válido.";
         }
 
         return null;

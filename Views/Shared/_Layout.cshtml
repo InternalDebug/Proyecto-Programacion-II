@@ -112,6 +112,9 @@
                 </div>
             }
 
+            @* NUEVO (Paso 8, P8-4): aviso mientras el correo del usuario con sesión no esté verificado *@
+            @await Component.InvokeAsync("AvisoCorreo")
+
             @RenderBody()
         </main>
     </div>

@@ -16,15 +16,19 @@ namespace FairPlay.Controllers;
 /// formulario y delega el trabajo real en IServicioCuentas.
 /// Rutas: /Cuenta/Registro, /Cuenta/Login, /Cuenta/Logout, /Cuenta/Perfil (Mi cuenta),
 /// /Cuenta/CambiarNombre, /Cuenta/CambiarPassword, /Cuenta/EliminarCuenta
+/// Paso 8, P8-4: /Cuenta/VerificarCorreo, /Cuenta/ReenviarCodigo, /Cuenta/CorregirCorreo,
+/// /Cuenta/OlvideMiPassword, /Cuenta/RestablecerPassword
 /// </summary>
 public class CuentaController : ControladorBase
 {
     private readonly IServicioCuentas _cuentas;
+    private readonly IServicioVerificacion _verificacion; // NUEVO (Paso 8, P8-4): códigos enviados por correo
     private readonly ILogger<CuentaController> _logger;
 
-    public CuentaController(IServicioCuentas cuentas, ILogger<CuentaController> logger)
+    public CuentaController(IServicioCuentas cuentas, IServicioVerificacion verificacion, ILogger<CuentaController> logger)
     {
         _cuentas = cuentas;
+        _verificacion = verificacion;
         _logger = logger;
     }
 
@@ -66,11 +70,24 @@ public class CuentaController : ControladorBase
             return View(modelo);
         }
 
-        // 3) Registro correcto: iniciamos sesión de inmediato.
+        // 3) Registro correcto: iniciamos sesión de inmediato (la cuenta queda con el correo SIN verificar).
         await IniciarSesionAsync(resultado.Usuario!, recordarme: false);
 
-        TempData["Mensaje"] = $"¡Bienvenido a FairPlay, {resultado.Usuario!.NombreUsuario}!";
-        return RedirectToAction("Index", "Home");
+        // NUEVO (Paso 8, P8-4): enviamos el código de verificación y llevamos a la persona a escribirlo.
+        // Si el correo no sale (credenciales mal, sin internet), la cuenta se crea igual (decisión D9): se avisa y
+        // en la página de verificación puede pulsar "Reenviar código" o corregir el correo.
+        var envio = await _verificacion.EnviarCodigoVerificacionAsync(resultado.Usuario!.IdUsuario);
+
+        TempData["Mensaje"] = envio.Exito
+            ? $"¡Bienvenido a FairPlay, {resultado.Usuario!.NombreUsuario}! Te enviamos un código de {ReglasVerificacion.LongitudCodigo} dígitos a {resultado.Usuario.Email}: escríbelo aquí para verificar tu correo."
+            : $"¡Bienvenido a FairPlay, {resultado.Usuario!.NombreUsuario}! Tu cuenta se creó.";
+
+        if (!envio.Exito)
+        {
+            TempData["Error"] = envio.Mensaje;
+        }
+
+        return RedirectToAction(nameof(VerificarCorreo));
     }
 
     // ------------------------------------------------------------------
@@ -259,6 +276,190 @@ public class CuentaController : ControladorBase
         return RedirectToAction("Index", "Home");
     }
 
+    // ------------------------------------------------------------------
+    // VERIFICAR EL CORREO (Paso 8, P8-4)
+    // ------------------------------------------------------------------
+
+    // GET: /Cuenta/VerificarCorreo -> pide el código que llegó por correo; también permite reenviarlo o corregir el correo.
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> VerificarCorreo()
+    {
+        var usuario = await ObtenerUsuarioActualAsync();
+
+        if (usuario is null)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (usuario.EmailVerificado)
+        {
+            TempData["Mensaje"] = "Tu correo ya está verificado.";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        return View(await ConstruirVerificacionAsync(usuario));
+    }
+
+    // POST: /Cuenta/VerificarCorreo -> comprueba el código escrito.
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)] // adivinar un código de 6 dígitos es fuerza bruta: se frena por IP además del límite de intentos
+    public async Task<IActionResult> VerificarCorreo([Bind(Prefix = nameof(VerificarCorreoViewModel.Verificacion))] CodigoViewModel formulario)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await MostrarVerificacionConErroresAsync(m => m.Verificacion = formulario);
+        }
+
+        var resultado = await _verificacion.VerificarCorreoAsync(IdUsuarioActual, formulario.Codigo);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (!resultado.Exito)
+        {
+            AgregarError(nameof(VerificarCorreoViewModel.Verificacion), resultado);
+            return await MostrarVerificacionConErroresAsync(m => m.Verificacion = formulario);
+        }
+
+        TempData["Mensaje"] = "¡Listo! Tu correo quedó verificado. Ya puedes crear torneos e inscribir equipos.";
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    // POST: /Cuenta/ReenviarCodigo -> envía un código nuevo (con espera de 60 s y máximo 5 por hora).
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> ReenviarCodigo()
+    {
+        var resultado = await _verificacion.EnviarCodigoVerificacionAsync(IdUsuarioActual);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (resultado.Exito)
+        {
+            TempData["Mensaje"] = $"Te enviamos un código nuevo a {resultado.Valor!.Email}. El anterior ya no sirve.";
+        }
+        else
+        {
+            TempData["Error"] = resultado.Mensaje;
+        }
+
+        return RedirectToAction(nameof(VerificarCorreo));
+    }
+
+    // POST: /Cuenta/CorregirCorreo -> cambia el correo mientras no esté verificado y envía el código al correo nuevo.
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> CorregirCorreo([Bind(Prefix = nameof(VerificarCorreoViewModel.CorreccionCorreo))] CorregirCorreoViewModel formulario)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await MostrarVerificacionConErroresAsync(m => m.CorreccionCorreo = formulario, abrirCorreccion: true);
+        }
+
+        var resultado = await _verificacion.CorregirCorreoAsync(IdUsuarioActual, formulario.PasswordActual, formulario.EmailNuevo);
+
+        if (resultado.Estado == EstadoResultado.NoEncontrado)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        if (!resultado.Exito)
+        {
+            AgregarError(nameof(VerificarCorreoViewModel.CorreccionCorreo), resultado);
+            return await MostrarVerificacionConErroresAsync(m => m.CorreccionCorreo = formulario, abrirCorreccion: true);
+        }
+
+        TempData["Mensaje"] = $"Correo actualizado. Te enviamos un código a {resultado.Valor!.Email}.";
+        return RedirectToAction(nameof(VerificarCorreo));
+    }
+
+    // ------------------------------------------------------------------
+    // OLVIDÉ MI CONTRASEÑA (Paso 8, P8-4): pública (la usa quien NO puede iniciar sesión)
+    // ------------------------------------------------------------------
+
+    // GET: /Cuenta/OlvideMiPassword -> pide el correo de la cuenta.
+    [HttpGet]
+    public IActionResult OlvideMiPassword()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction(nameof(Perfil)); // con sesión iniciada, la contraseña se cambia en "Mi cuenta"
+        }
+
+        return View(new OlvideMiPasswordViewModel());
+    }
+
+    // POST: /Cuenta/OlvideMiPassword -> envía el código si la cuenta existe y tiene el correo verificado.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> OlvideMiPassword(OlvideMiPasswordViewModel modelo)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(modelo);
+        }
+
+        await _verificacion.SolicitarRecuperacionAsync(modelo.Email);
+
+        // La respuesta es SIEMPRE la misma, exista o no la cuenta: así nadie puede usar esta página para averiguar
+        // qué correos están registrados en FairPlay.
+        TempData["Mensaje"] = "Si ese correo pertenece a una cuenta con el correo verificado, te enviamos un código de " +
+                              $"{ReglasVerificacion.LongitudCodigo} dígitos. Escríbelo aquí con tu contraseña nueva (caduca en {ReglasVerificacion.MinutosCaducidad} minutos).";
+        TempData["EmailRecuperacion"] = modelo.Email.Trim(); // para no obligar a escribirlo otra vez
+
+        return RedirectToAction(nameof(RestablecerPassword));
+    }
+
+    // GET: /Cuenta/RestablecerPassword -> código + contraseña nueva.
+    [HttpGet]
+    public IActionResult RestablecerPassword()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        return View(new RestablecerPasswordViewModel { Email = TempData["EmailRecuperacion"] as string ?? string.Empty });
+    }
+
+    // POST: /Cuenta/RestablecerPassword
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LimitadorAcceso.Politica)]
+    public async Task<IActionResult> RestablecerPassword(RestablecerPasswordViewModel modelo)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(modelo);
+        }
+
+        var resultado = await _verificacion.RestablecerPasswordAsync(modelo.Email, modelo.Codigo, modelo.PasswordNueva);
+
+        if (!resultado.Exito)
+        {
+            // El servicio devuelve el campo con el problema ("Codigo" o "PasswordNueva") o vacío para un error general.
+            ModelState.AddModelError(resultado.Campo ?? string.Empty, resultado.Mensaje ?? "No se pudo restablecer la contraseña.");
+            return View(modelo);
+        }
+
+        // Decisión D8: no se inicia sesión automáticamente; se manda al login para entrar con la contraseña nueva.
+        TempData["Mensaje"] = "Contraseña restablecida. Ya puedes iniciar sesión con la nueva.";
+        return RedirectToAction(nameof(Login));
+    }
+
     // GET: /Cuenta/AccesoDenegado -> ASP.NET redirige aquí si hay sesión pero faltan permisos.
     // Lo usaremos cuando apliquemos los permisos por rol (organizador, árbitro...).
     [HttpGet]
@@ -289,6 +490,7 @@ public class CuentaController : ControladorBase
         {
             NombreUsuario = usuario.NombreUsuario,
             Email = usuario.Email,
+            EmailVerificado = usuario.EmailVerificado,
             FechaRegistro = usuario.FechaRegistro,
             Resumen = await _cuentas.ObtenerResumenAsync(usuario.IdUsuario)
         };
@@ -317,6 +519,39 @@ public class CuentaController : ControladorBase
     {
         var clave = string.IsNullOrEmpty(resultado.Campo) ? string.Empty : $"{prefijo}.{resultado.Campo}";
         ModelState.AddModelError(clave, resultado.Mensaje ?? "No se pudo completar la operación.");
+    }
+
+    /// <summary>Usuario de la sesión actual leído de la BD (null si la cookie existe pero el usuario ya no).</summary>
+    private async Task<Usuario?> ObtenerUsuarioActualAsync()
+    {
+        var idUsuario = User.ObtenerIdUsuario();
+        return idUsuario is null ? null : await _cuentas.ObtenerPorIdAsync(idUsuario.Value);
+    }
+
+    /// <summary>Arma el modelo de "Verificar correo" (correo al que se envió el código y segundos de espera para reenviar).</summary>
+    private async Task<VerificarCorreoViewModel> ConstruirVerificacionAsync(Usuario usuario)
+    {
+        return new VerificarCorreoViewModel
+        {
+            Email = usuario.Email,
+            SegundosEspera = await _verificacion.SegundosParaReenviarAsync(usuario.IdUsuario, Models.Enums.PropositoCodigo.VerificarCorreo)
+        };
+    }
+
+    /// <summary>Vuelve a mostrar "Verificar correo" con los errores del formulario que falló (el otro queda vacío).</summary>
+    private async Task<IActionResult> MostrarVerificacionConErroresAsync(Action<VerificarCorreoViewModel> colocarFormulario, bool abrirCorreccion = false)
+    {
+        var usuario = await ObtenerUsuarioActualAsync();
+
+        if (usuario is null)
+        {
+            return await CerrarSesionInvalidaAsync();
+        }
+
+        var modelo = await ConstruirVerificacionAsync(usuario);
+        colocarFormulario(modelo);
+        ViewData["AbrirCorreccion"] = abrirCorreccion; // la vista deja desplegado el bloque de "Corregir correo"
+        return View(nameof(VerificarCorreo), modelo);
     }
 
     private async Task<IActionResult> CerrarSesionInvalidaAsync()

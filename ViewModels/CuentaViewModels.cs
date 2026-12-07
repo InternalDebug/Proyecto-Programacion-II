@@ -17,6 +17,10 @@ public class MiCuentaViewModel
     // Datos de solo lectura (nunca se muestra el hash de la contraseña).
     public string NombreUsuario { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+
+    /// <summary>NUEVO (P8-4): si el correo ya se verificó con el código enviado por correo.</summary>
+    public bool EmailVerificado { get; set; }
+
     public DateTime FechaRegistro { get; set; }
 
     /// <summary>Qué se perderá al eliminar la cuenta (se usa en el aviso).</summary>

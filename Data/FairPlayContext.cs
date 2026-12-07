@@ -47,6 +47,7 @@ public class FairPlayContext : DbContext
     public DbSet<Partido> Partidos => Set<Partido>();
     public DbSet<CambioEstadoPartido> CambiosEstadoPartido => Set<CambioEstadoPartido>();
     public DbSet<EventoPartido> EventosPartido => Set<EventoPartido>();
+    public DbSet<CodigoVerificacion> CodigosVerificacion => Set<CodigoVerificacion>(); // Paso 8, P8-4
 
     // ----- Vistas (solo lectura) -----
     public DbSet<TablaPosicion> TablaPosiciones => Set<TablaPosicion>();
@@ -66,6 +67,7 @@ public class FairPlayContext : DbContext
         configurationBuilder.Properties<EstadoInscripcion>().HaveConversion<string>();
         configurationBuilder.Properties<EstadoPartido>().HaveConversion<string>();
         configurationBuilder.Properties<TipoEvento>().HaveConversion<string>();
+        configurationBuilder.Properties<PropositoCodigo>().HaveConversion<string>(); // Paso 8, P8-4
 
         // Caso especial: 'Medio campo' (con espacio) <-> PosicionJugador.MedioCampo
         configurationBuilder.Properties<PosicionJugador>().HaveConversion<PosicionJugadorConverter>();
@@ -86,6 +88,20 @@ public class FairPlayContext : DbContext
 
             // DEFAULT (datetime('now')) -> mismo formato de texto
             e.Property(x => x.FechaRegistro).HasConversion(new FechaHoraSqliteConverter());
+        });
+
+        // ---------------------------------------------------------------- codigo_verificacion (Paso 8, P8-4)
+        modelBuilder.Entity<CodigoVerificacion>(e =>
+        {
+            // UTC con el mismo formato que datetime('now'): así se ordenan y comparan bien como texto
+            e.Property(x => x.FechaCreacion).HasConversion(new FechaHoraSqliteConverter());
+            e.Property(x => x.FechaCaducidad).HasConversion(new FechaHoraSqliteConverter());
+
+            // id_usuario ... ON DELETE CASCADE (al eliminar la cuenta se borran sus códigos)
+            e.HasOne(x => x.Usuario)
+                .WithMany(u => u.CodigosVerificacion)
+                .HasForeignKey(x => x.IdUsuario)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         // ---------------------------------------------------------------- torneo
