@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- xUnit v2 (decisión D3). El "runner" es lo que permite a "dotnet test" encontrar y ejecutar las pruebas. -->
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <PackageReference Include="xunit" Version="2.9.*" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Con esta referencia las pruebas ven las clases del sitio (FairPlay.Services, FairPlay.Models...). -->
+    <ProjectReference Include="..\FairPlay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- "using Xunit;" automático en todos los archivos de pruebas. -->
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

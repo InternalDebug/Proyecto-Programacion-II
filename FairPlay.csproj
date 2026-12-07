@@ -7,6 +7,25 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!--
+    P8-5 (pruebas). El proyecto de pruebas vive en una subcarpeta (FairPlay.Tests/). Sin estas líneas, el SDK
+    de la web incluiría sus archivos .cs en la compilación del sitio (los .cs de una carpeta hija entran solos).
+  -->
+  <ItemGroup>
+    <Compile Remove="FairPlay.Tests/**" />
+    <EmbeddedResource Remove="FairPlay.Tests/**" />
+    <Content Remove="FairPlay.Tests/**" />
+    <None Remove="FairPlay.Tests/**" />
+  </ItemGroup>
+
+  <!--
+    P8-5. Algunas clases de reglas son "internal" (por ejemplo ReglasEquipo): solo se ven dentro del proyecto.
+    Esta línea deja que el proyecto de pruebas también las vea.
+  -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FairPlay.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
