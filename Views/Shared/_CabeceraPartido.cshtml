@@ -1,0 +1,51 @@
+@* Cabecera de la ventana Partido: se ve igual en TODAS las secciones (General, Eventos, Arbitrajes, Historial).
+   Va dentro de @section CabeceraPrincipal, que _LayoutShell dibuja arriba del panel principal, a la derecha
+   de la barra lateral (como en el boceto de la especificación).
+   Recibe el PartidoDetalleViewModel completo. *@
+@using FairPlay.Services
+@model FairPlay.ViewModels.PartidoDetalleViewModel
+@{
+    var p = Model.Partido;
+    var local = p.Local?.Nombre ?? "Por definir";
+    var descansa = p.EsDescanso;
+    var visitante = descansa ? null : (p.Visitante?.Nombre ?? "Por definir");
+
+    // Ronda (y grupo, si lo hay) para la línea pequeña de arriba
+    var ronda = p.Ronda;
+    var rondaTexto = ronda is null
+        ? "Partido"
+        : ronda.Nombre + (ronda.Grupo is null ? string.Empty : $" · {ronda.Grupo.Nombre}");
+}
+<header class="fp-partido-cab">
+    <div class="fp-partido-cab__top">
+        <span class="fp-eyebrow">@rondaTexto</span>
+        @if (!descansa)
+        {
+            <partial name="_EstadoPartidoBadge" model="p.Estado" />
+        }
+    </div>
+
+    <h1 class="fp-partido-cab__titulo">@(descansa ? $"{local} descansa" : $"{local} vs {visitante}")</h1>
+
+    @* Marcador: escudo + nombre a cada lado y el resultado en el centro *@
+    <section class="fp-versus" aria-label="Marcador">
+        <div class="fp-versus__team">
+            <partial name="_Escudo" model="@(new EscudoModelo(local, p.Local?.LogoEscudo, "md"))" />
+            <span>@local</span>
+        </div>
+        <div>
+            <span class="fp-versus__score">@ReglasPartido.Marcador(p)</span>
+            @if (p.PenalesLocal.HasValue)
+            {
+                <span class="fp-versus__sub">@ReglasEliminatoria.TextoPenales(p)</span>
+            }
+        </div>
+        <div class="fp-versus__team">
+            @if (visitante is not null)
+            {
+                <partial name="_Escudo" model="@(new EscudoModelo(visitante, p.Visitante?.LogoEscudo, "md"))" />
+                <span>@visitante</span>
+            }
+        </div>
+    </section>
+</header>

@@ -10,323 +10,330 @@
     // Valor del input datetime-local: siempre "yyyy-MM-ddTHH:mm", sin importar la cultura del servidor
     var fechaInput = p.FechaHora?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
 
-    // Ronda del partido (para el subtítulo)
-    var ronda = p.Ronda;
-    var rondaTexto = ronda is null
-        ? string.Empty
-        : ronda.Nombre + (ronda.Grupo is null ? string.Empty : $" · {ronda.Grupo.Nombre}");
+    // Sección que se está viendo (?seccion=). Es la misma acción GET de siempre: no hay rutas nuevas (D6-A).
+    // Un valor desconocido, o una sección que este usuario no puede ver, cae en General.
+    var seccion = PanelPartido.Resolver(Context.Request.Query["seccion"], Model);
+
+    // Ventana Partido: barra lateral a la izquierda y, en el panel principal, la cabecera fija del partido
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelPartido.Construir(Url, Model, seccion);
 }
 
-<a asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="fp-back">&larr; Partidos de @t.Nombre</a>
+@* Enlace de regreso, a todo el ancho y encima de la barra lateral *@
+@section Cabecera {
+    <a asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="fp-back">&larr; Partidos de @t.Nombre</a>
+}
 
-<div class="fp-page-head">
-    <div>
-        <div class="fp-eyebrow">@(string.IsNullOrEmpty(rondaTexto) ? "Partido" : rondaTexto)</div>
-        <h1>@p.Local?.Nombre vs @p.Visitante?.Nombre</h1>
-    </div>
-    <partial name="_EstadoPartidoBadge" model="p.Estado" />
-</div>
+@* El enfrentamiento y el marcador se ven siempre, en cualquier sección *@
+@section CabeceraPrincipal {
+    <partial name="_CabeceraPartido" model="Model" />
+}
 
-@* ---------- Marcador ---------- *@
-<section class="fp-versus" aria-label="Marcador">
-    <div class="fp-versus__team">@p.Local?.Nombre</div>
-    <div>
-        <span class="fp-versus__score">@ReglasPartido.Marcador(p)</span>
-        @if (p.PenalesLocal.HasValue)
-        {
-            <span class="fp-versus__sub">@ReglasEliminatoria.TextoPenales(p)</span>
-        }
-    </div>
-    <div class="fp-versus__team">@p.Visitante?.Nombre</div>
-</section>
-
-<section class="fp-panel mt-3">
-    <dl class="fp-facts">
-        <div class="fp-fact">
-            <dt>Fecha y hora</dt>
-            <dd class="fp-num">@(p.FechaHora?.ToString("dd/MM/yyyy HH:mm") ?? "Por definir")</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Árbitro</dt>
-            <dd>@(p.Arbitro?.NombreUsuario ?? "Sin designar")</dd>
-        </div>
-    </dl>
-</section>
-
-@* ---------- Eliminatoria (Paso 6, entrega C): solo si el partido es de un cruce de copa ---------- *@
-@if (Model.Eliminatoria is { } el)
+@* ================= GENERAL: fecha, árbitro, eliminatoria, avisos y cambio de estado ================= *@
+@if (seccion == PanelPartido.General)
 {
-    <div class="alert alert-secondary mt-3">
-        <div class="fw-bold">
-            @(el.EsIdaYVuelta
-                ? (p.NumeroPartido == 1 ? "Eliminatoria · partido de ida" : "Eliminatoria · partido de vuelta")
-                : (el.EsFinal ? "Final · partido único" : "Eliminatoria · partido único"))
-        </div>
-
-        @if (el.TextoGlobal is not null)
-        {
-            <div>@el.TextoGlobal</div>
-        }
-
-        @if (el.NombreGanador is not null)
-        {
-            <div>@(el.EsFinal ? "Campeón" : "Avanza"): <strong>@el.NombreGanador</strong></div>
-        }
-        else if (el.EsPartidoDecisivo && el.EmpatadoSinDefinir && (p.Estado == EstadoPartido.EnVivo || p.Estado == EstadoPartido.Finalizado))
-        {
-            <div>
-                @(el.EsIdaYVuelta ? "El marcador global está empatado" : "El partido está empatado"):
-                el cruce se decide por penales y no se puede finalizar sin ellos.
+    <section class="fp-panel mt-3">
+        <dl class="fp-facts">
+            <div class="fp-fact">
+                <dt>Fecha y hora</dt>
+                <dd class="fp-num">@(p.FechaHora?.ToString("dd/MM/yyyy HH:mm") ?? "Por definir")</dd>
             </div>
-        }
-        else if (el.EsIdaYVuelta && p.NumeroPartido == 2)
-        {
-            <div class="small text-muted">La vuelta cierra el cruce: gana quien tenga más goles en el global.</div>
-        }
-
-        @if (el.CruceDecidido && Model.EsOrganizador)
-        {
-            <div class="small text-muted mt-1">
-                Para corregir este partido (eventos o penales), reábrelo primero. Eso retira el avance del ganador
-                mientras el siguiente cruce no se haya jugado.
+            <div class="fp-fact">
+                <dt>Árbitro</dt>
+                <dd>@(p.Arbitro?.NombreUsuario ?? "Sin designar")</dd>
             </div>
-        }
-    </div>
+        </dl>
+    </section>
 
-    @if (el.PuedeRegistrarPenales)
+    @* ---------- Eliminatoria (Paso 6, entrega C): solo si el partido es de un cruce de copa ---------- *@
+    @if (Model.Eliminatoria is { } el)
     {
-        <section class="fp-panel">
-            <h2 class="fp-section-title">Penales</h2>
+        <div class="alert alert-secondary mt-3">
+            <div class="fw-bold">
+                @(el.EsIdaYVuelta
+                    ? (p.NumeroPartido == 1 ? "Eliminatoria · partido de ida" : "Eliminatoria · partido de vuelta")
+                    : (el.EsFinal ? "Final · partido único" : "Eliminatoria · partido único"))
+            </div>
 
-            <form asp-controller="Eliminatoria" asp-action="RegistrarPenales" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" class="fp-inline-form">
-                <div class="c-3">
-                    <label for="PenalesLocal" class="form-label">@p.Local?.Nombre</label>
-                    <input type="number" id="PenalesLocal" name="PenalesLocal" min="0" max="@ReglasEliminatoria.MaxPenales" class="form-control" value="@p.PenalesLocal" />
-                </div>
-                <div class="c-3">
-                    <label for="PenalesVisitante" class="form-label">@p.Visitante?.Nombre</label>
-                    <input type="number" id="PenalesVisitante" name="PenalesVisitante" min="0" max="@ReglasEliminatoria.MaxPenales" class="form-control" value="@p.PenalesVisitante" />
-                </div>
-                <div class="c-auto">
-                    <button type="submit" class="btn btn-primary">Guardar penales</button>
-                </div>
-                <div class="form-text fp-inline-form__help">
-                    Los penales no suman al marcador ni son eventos. No puede haber empate. Déjalos vacíos para quitarlos.
-                </div>
-            </form>
-        </section>
-    }
-}
-
-@* ---------- Paso 7: con una Liga finalizada no se cambia nada hasta reabrir el torneo ---------- *@
-@if (Model.EsOrganizador && !p.EsDescanso && ReglasCierre.PuedeReabrir(t))
-{
-    <div class="alert alert-info mt-3">
-        El torneo está finalizado. Para corregir este partido, primero
-        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">reabre el torneo</a>.
-    </div>
-}
-
-@* ---------- Entregas D y E: grupos cerrados o ronda suiza superada, el partido ya no cambia ---------- *@
-@if (Model.EsOrganizador && !p.EsDescanso && ReglasPartido.EstaBloqueado(p))
-{
-    <div class="alert alert-info mt-3">
-        @ReglasPartido.MensajeBloqueo(p)
-        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">Ir al torneo</a>.
-    </div>
-}
-
-@* ---------- Botones de cambio de estado: solo los que ESTE usuario puede usar ---------- *@
-@if (Model.Transiciones.Count > 0)
-{
-    <section class="fp-block">
-        <div class="fp-block__head"><h2>Estado del partido</h2></div>
-
-        <div class="fp-actions">
-            @foreach (var nuevo in Model.Transiciones)
+            @if (el.TextoGlobal is not null)
             {
-                // Las acciones difíciles de deshacer piden confirmación antes de enviarse
-                string? confirmar = nuevo == EstadoPartido.Finalizado
-                    ? "return confirm('¿Finalizar el partido?');"
-                    : (nuevo == EstadoPartido.EnVivo && p.Estado == EstadoPartido.Finalizado
-                        ? "return confirm('¿Reabrir el partido finalizado?');"
-                        : null);
+                <div>@el.TextoGlobal</div>
+            }
 
-                var claseBoton = nuevo switch
-                {
-                    EstadoPartido.EnVivo => "btn-danger",
-                    EstadoPartido.Finalizado => "btn-primary",
-                    EstadoPartido.Suspendido => "btn-warning",
-                    _ => "btn-outline-secondary"
-                };
+            @if (el.NombreGanador is not null)
+            {
+                <div>@(el.EsFinal ? "Campeón" : "Avanza"): <strong>@el.NombreGanador</strong></div>
+            }
+            else if (el.EsPartidoDecisivo && el.EmpatadoSinDefinir && (p.Estado == EstadoPartido.EnVivo || p.Estado == EstadoPartido.Finalizado))
+            {
+                <div>
+                    @(el.EsIdaYVuelta ? "El marcador global está empatado" : "El partido está empatado"):
+                    el cruce se decide por penales y no se puede finalizar sin ellos.
+                </div>
+            }
+            else if (el.EsIdaYVuelta && p.NumeroPartido == 2)
+            {
+                <div class="small text-muted">La vuelta cierra el cruce: gana quien tenga más goles en el global.</div>
+            }
 
-                <form asp-action="CambiarEstado" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" onsubmit="@confirmar">
-                    <input type="hidden" name="nuevoEstado" value="@nuevo" />
-                    <button type="submit" class="btn @claseBoton">@ReglasPartido.TextoAccion(p.Estado, nuevo)</button>
-                </form>
+            @if (el.CruceDecidido && Model.EsOrganizador)
+            {
+                <div class="small text-muted mt-1">
+                    Para corregir este partido (eventos o penales), reábrelo primero. Eso retira el avance del ganador
+                    mientras el siguiente cruce no se haya jugado.
+                </div>
             }
         </div>
-    </section>
-}
-else if (Model.EsArbitro && !p.EsDescanso)
-{
-    <div class="alert alert-info mt-3">
-        No hay acciones disponibles para ti en este estado.
-        @if (p.Estado == EstadoPartido.Finalizado)
+
+        @if (el.PuedeRegistrarPenales)
         {
-            <span>Solo el organizador puede reabrir un partido finalizado.</span>
+            <section class="fp-panel">
+                <h2 class="fp-section-title">Penales</h2>
+
+                <form asp-controller="Eliminatoria" asp-action="RegistrarPenales" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" class="fp-inline-form">
+                    <div class="c-3">
+                        <label for="PenalesLocal" class="form-label">@p.Local?.Nombre</label>
+                        <input type="number" id="PenalesLocal" name="PenalesLocal" min="0" max="@ReglasEliminatoria.MaxPenales" class="form-control" value="@p.PenalesLocal" />
+                    </div>
+                    <div class="c-3">
+                        <label for="PenalesVisitante" class="form-label">@p.Visitante?.Nombre</label>
+                        <input type="number" id="PenalesVisitante" name="PenalesVisitante" min="0" max="@ReglasEliminatoria.MaxPenales" class="form-control" value="@p.PenalesVisitante" />
+                    </div>
+                    <div class="c-auto">
+                        <button type="submit" class="btn btn-primary">Guardar penales</button>
+                    </div>
+                    <div class="form-text fp-inline-form__help">
+                        Los penales no suman al marcador ni son eventos. No puede haber empate. Déjalos vacíos para quitarlos.
+                    </div>
+                </form>
+            </section>
         }
-        else if (p.Estado == EstadoPartido.Suspendido)
-        {
-            <span>Solo el organizador puede volver a programar un partido suspendido.</span>
-        }
-    </div>
-}
+    }
 
-@* ---------- Eventos del partido (goles y tarjetas): la lista la ve cualquiera ---------- *@
-@if (!p.EsDescanso)
-{
-    <section class="fp-block">
-        <div class="fp-block__head">
-            <h2>Eventos del partido <span class="fp-count fp-count--plain">@Model.Eventos.Count</span></h2>
-        </div>
-
-        @if (Model.Eventos.Count == 0)
-        {
-            <div class="fp-empty">
-                <div class="fp-empty__ball" aria-hidden="true"></div>
-                <p class="mb-0">Todavía no hay eventos registrados.</p>
-            </div>
-        }
-        else
-        {
-            <div class="fp-table-wrap">
-                <table class="table fp-table--sm align-middle">
-                    <thead>
-                        <tr>
-                            <th style="width: 70px;">Min.</th>
-                            <th>Equipo</th>
-                            <th>Evento</th>
-                            <th>Jugador</th>
-                            @if (Model.PuedeModificarEventos)
-                            {
-                                <th></th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var ev in Model.Eventos)
-                        {
-                            // En un Autogol, "Equipo" es el del jugador que se equivocó (el gol cuenta para el rival)
-                            var nombreEquipo = ev.IdEquipo == p.IdLocal ? p.Local?.Nombre : p.Visitante?.Nombre;
-
-                            var textoEvento = ev.Tipo == TipoEvento.Gol && ev.IdJugador is null
-                                ? "Gol (sin jugador)"
-                                : ev.Tipo == TipoEvento.Autogol
-                                    ? "Autogol (en contra)"
-                                    : ReglasEvento.NombreTipo(ev.Tipo);
-
-                            var claseEvento = ev.Tipo switch
-                            {
-                                TipoEvento.Amarilla => "amarilla",
-                                TipoEvento.Roja => "roja",
-                                TipoEvento.Autogol => "autogol",
-                                _ => "gol"
-                            };
-
-                            <tr>
-                                <td class="fp-num">@(ev.Minuto.HasValue ? $"{ev.Minuto}'" : "-")</td>
-                                <td>@nombreEquipo</td>
-                                <td><span class="fp-badge fp-badge--@claseEvento">@textoEvento</span></td>
-                                <td>@(ev.Jugador is null ? "-" : $"#{ev.Jugador.Dorsal} {ev.Jugador.NombreCompleto}")</td>
-                                @if (Model.PuedeModificarEventos)
-                                {
-                                    <td class="fp-td-actions">
-                                        <form asp-controller="Eventos" asp-action="Eliminar" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" asp-route-idEvento="@ev.IdEvento" method="post" onsubmit="return confirm('¿Eliminar este evento? El marcador se ajustará.');">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
-                                        </form>
-                                    </td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-
-    @* Formulario: solo organizador y árbitro, y solo cuando ReglasEvento lo permite (EnVivo; el organizador también Finalizado) *@
-    @if (Model.PuedeModificarEventos)
+    @* ---------- Paso 7: con una Liga finalizada no se cambia nada hasta reabrir el torneo ---------- *@
+    @if (Model.EsOrganizador && !p.EsDescanso && ReglasCierre.PuedeReabrir(t))
     {
-        <section class="fp-panel mt-3">
-            <h3 class="fp-section-title">Registrar evento</h3>
+        <div class="alert alert-info mt-3">
+            El torneo está finalizado. Para corregir este partido, primero
+            <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">reabre el torneo</a>.
+        </div>
+    }
 
-            <form asp-controller="Eventos" asp-action="Registrar" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" class="fp-inline-form">
-                <div class="c-3">
-                    <label for="Tipo" class="form-label">Tipo</label>
-                    <select id="Tipo" name="Tipo" class="form-select">
-                        @foreach (var tipo in Enum.GetValues<TipoEvento>())
-                        {
-                            <option value="@tipo">@ReglasEvento.NombreTipo(tipo)</option>
-                        }
-                    </select>
-                </div>
+    @* ---------- Entregas D y E: grupos cerrados o ronda suiza superada, el partido ya no cambia ---------- *@
+    @if (Model.EsOrganizador && !p.EsDescanso && ReglasPartido.EstaBloqueado(p))
+    {
+        <div class="alert alert-info mt-3">
+            @ReglasPartido.MensajeBloqueo(p)
+            <a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo">Ir al torneo</a>.
+        </div>
+    }
 
-                <div class="c-4">
-                    <label for="IdJugador" class="form-label">Jugador</label>
-                    <select id="IdJugador" name="IdJugador" class="form-select">
-                        <option value="">(Sin jugador: solo para un gol)</option>
-                        <optgroup label="@p.Local?.Nombre">
-                            @foreach (var j in Model.JugadoresLocal)
-                            {
-                                <option value="@j.IdJugador">#@j.Dorsal @j.NombreCompleto</option>
-                            }
-                        </optgroup>
-                        <optgroup label="@p.Visitante?.Nombre">
-                            @foreach (var j in Model.JugadoresVisitante)
-                            {
-                                <option value="@j.IdJugador">#@j.Dorsal @j.NombreCompleto</option>
-                            }
-                        </optgroup>
-                    </select>
-                </div>
+    @* ---------- Botones de cambio de estado: solo los que ESTE usuario puede usar ---------- *@
+    @if (Model.Transiciones.Count > 0)
+    {
+        <section class="fp-block">
+            <div class="fp-block__head"><h2>Estado del partido</h2></div>
 
-                <div class="c-3">
-                    <label for="IdEquipo" class="form-label">Equipo del gol</label>
-                    <select id="IdEquipo" name="IdEquipo" class="form-select">
-                        <option value="">(Solo si no eliges jugador)</option>
-                        <option value="@p.IdLocal">@p.Local?.Nombre</option>
-                        <option value="@p.IdVisitante">@p.Visitante?.Nombre</option>
-                    </select>
-                </div>
+            <div class="fp-actions">
+                @foreach (var nuevo in Model.Transiciones)
+                {
+                    // Las acciones difíciles de deshacer piden confirmación antes de enviarse
+                    string? confirmar = nuevo == EstadoPartido.Finalizado
+                        ? "return confirm('¿Finalizar el partido?');"
+                        : (nuevo == EstadoPartido.EnVivo && p.Estado == EstadoPartido.Finalizado
+                            ? "return confirm('¿Reabrir el partido finalizado?');"
+                            : null);
 
-                <div class="c-2">
-                    <label for="Minuto" class="form-label">Minuto</label>
-                    <input type="number" id="Minuto" name="Minuto" min="0" max="130" class="form-control" />
-                </div>
-
-                <div class="form-text fp-inline-form__help">
-                    El minuto es opcional. El marcador se actualiza solo: un gol o autogol lo cambia y al eliminar el evento se corrige.
-                    La segunda amarilla de un jugador agrega una roja automática.
-                    @if (Model.EsOrganizador && p.Estado == EstadoPartido.Finalizado)
+                    var claseBoton = nuevo switch
                     {
-                        <span>Como organizador puedes corregir los eventos aunque el partido ya haya finalizado.</span>
-                    }
-                </div>
+                        EstadoPartido.EnVivo => "btn-danger",
+                        EstadoPartido.Finalizado => "btn-primary",
+                        EstadoPartido.Suspendido => "btn-warning",
+                        _ => "btn-outline-secondary"
+                    };
 
-                <div class="c-auto fp-inline-form__help">
-                    <button type="submit" class="btn btn-primary">Registrar evento</button>
-                </div>
-            </form>
+                    <form asp-action="CambiarEstado" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" onsubmit="@confirmar">
+                        <input type="hidden" name="nuevoEstado" value="@nuevo" />
+                        <button type="submit" class="btn @claseBoton">@ReglasPartido.TextoAccion(p.Estado, nuevo)</button>
+                    </form>
+                }
+            </div>
         </section>
+    }
+    else if (Model.EsArbitro && !p.EsDescanso)
+    {
+        <div class="alert alert-info mt-3">
+            No hay acciones disponibles para ti en este estado.
+            @if (p.Estado == EstadoPartido.Finalizado)
+            {
+                <span>Solo el organizador puede reabrir un partido finalizado.</span>
+            }
+            else if (p.Estado == EstadoPartido.Suspendido)
+            {
+                <span>Solo el organizador puede volver a programar un partido suspendido.</span>
+            }
+        </div>
     }
 }
 
-@* ---------- Herramientas del organizador ---------- *@
-@if (Model.EsOrganizador)
+@* ================= EVENTOS: goles y tarjetas (la lista la ve cualquiera) ================= *@
+@if (seccion == PanelPartido.Eventos)
+{
+    @* ---------- Eventos del partido (goles y tarjetas): la lista la ve cualquiera ---------- *@
+    @if (!p.EsDescanso)
+    {
+        <section class="fp-block">
+            <div class="fp-block__head">
+                <h2>Eventos del partido <span class="fp-count fp-count--plain">@Model.Eventos.Count</span></h2>
+            </div>
+
+            @if (Model.Eventos.Count == 0)
+            {
+                <div class="fp-empty">
+                    <div class="fp-empty__ball" aria-hidden="true"></div>
+                    <p class="mb-0">Todavía no hay eventos registrados.</p>
+                </div>
+            }
+            else
+            {
+                <div class="fp-table-wrap">
+                    <table class="table fp-table--sm align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 70px;">Min.</th>
+                                <th>Equipo</th>
+                                <th>Evento</th>
+                                <th>Jugador</th>
+                                @if (Model.PuedeModificarEventos)
+                                {
+                                    <th></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ev in Model.Eventos)
+                            {
+                                // En un Autogol, "Equipo" es el del jugador que se equivocó (el gol cuenta para el rival)
+                                var nombreEquipo = ev.IdEquipo == p.IdLocal ? p.Local?.Nombre : p.Visitante?.Nombre;
+
+                                var textoEvento = ev.Tipo == TipoEvento.Gol && ev.IdJugador is null
+                                    ? "Gol (sin jugador)"
+                                    : ev.Tipo == TipoEvento.Autogol
+                                        ? "Autogol (en contra)"
+                                        : ReglasEvento.NombreTipo(ev.Tipo);
+
+                                var claseEvento = ev.Tipo switch
+                                {
+                                    TipoEvento.Amarilla => "amarilla",
+                                    TipoEvento.Roja => "roja",
+                                    TipoEvento.Autogol => "autogol",
+                                    _ => "gol"
+                                };
+
+                                <tr>
+                                    <td class="fp-num">@(ev.Minuto.HasValue ? $"{ev.Minuto}'" : "-")</td>
+                                    <td>@nombreEquipo</td>
+                                    <td><span class="fp-badge fp-badge--@claseEvento">@textoEvento</span></td>
+                                    <td>@(ev.Jugador is null ? "-" : $"#{ev.Jugador.Dorsal} {ev.Jugador.NombreCompleto}")</td>
+                                    @if (Model.PuedeModificarEventos)
+                                    {
+                                        <td class="fp-td-actions">
+                                            <form asp-controller="Eventos" asp-action="Eliminar" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" asp-route-idEvento="@ev.IdEvento" method="post" onsubmit="return confirm('¿Eliminar este evento? El marcador se ajustará.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        @* Formulario: solo organizador y árbitro, y solo cuando ReglasEvento lo permite (EnVivo; el organizador también Finalizado) *@
+        @if (Model.PuedeModificarEventos)
+        {
+            <section class="fp-panel mt-3">
+                <h3 class="fp-section-title">Registrar evento</h3>
+
+                <form asp-controller="Eventos" asp-action="Registrar" asp-route-codigoTorneo="@t.Codigo" asp-route-idPartido="@p.IdPartido" method="post" class="fp-inline-form">
+                    <div class="c-3">
+                        <label for="Tipo" class="form-label">Tipo</label>
+                        <select id="Tipo" name="Tipo" class="form-select">
+                            @foreach (var tipo in Enum.GetValues<TipoEvento>())
+                            {
+                                <option value="@tipo">@ReglasEvento.NombreTipo(tipo)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="c-4">
+                        <label for="IdJugador" class="form-label">Jugador</label>
+                        <select id="IdJugador" name="IdJugador" class="form-select">
+                            <option value="">(Sin jugador: solo para un gol)</option>
+                            <optgroup label="@p.Local?.Nombre">
+                                @foreach (var j in Model.JugadoresLocal)
+                                {
+                                    <option value="@j.IdJugador">#@j.Dorsal @j.NombreCompleto</option>
+                                }
+                            </optgroup>
+                            <optgroup label="@p.Visitante?.Nombre">
+                                @foreach (var j in Model.JugadoresVisitante)
+                                {
+                                    <option value="@j.IdJugador">#@j.Dorsal @j.NombreCompleto</option>
+                                }
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="c-3">
+                        <label for="IdEquipo" class="form-label">Equipo del gol</label>
+                        <select id="IdEquipo" name="IdEquipo" class="form-select">
+                            <option value="">(Solo si no eliges jugador)</option>
+                            <option value="@p.IdLocal">@p.Local?.Nombre</option>
+                            <option value="@p.IdVisitante">@p.Visitante?.Nombre</option>
+                        </select>
+                    </div>
+
+                    <div class="c-2">
+                        <label for="Minuto" class="form-label">Minuto</label>
+                        <input type="number" id="Minuto" name="Minuto" min="0" max="130" class="form-control" />
+                    </div>
+
+                    <div class="form-text fp-inline-form__help">
+                        El minuto es opcional. El marcador se actualiza solo: un gol o autogol lo cambia y al eliminar el evento se corrige.
+                        La segunda amarilla de un jugador agrega una roja automática.
+                        @if (Model.EsOrganizador && p.Estado == EstadoPartido.Finalizado)
+                        {
+                            <span>Como organizador puedes corregir los eventos aunque el partido ya haya finalizado.</span>
+                        }
+                    </div>
+
+                    <div class="c-auto fp-inline-form__help">
+                        <button type="submit" class="btn btn-primary">Registrar evento</button>
+                    </div>
+                </form>
+            </section>
+        }
+    }
+}
+
+@* ================= ARBITRAJES: árbitro y fecha/hora (solo el organizador) ================= *@
+@if (seccion == PanelPartido.Arbitrajes)
 {
     <section class="fp-block">
-        <div class="fp-block__head"><h2>Gestión del organizador</h2></div>
+        <div class="fp-block__head"><h2>Árbitro y programación</h2></div>
+
+        @if (!Model.PuedeAsignarArbitro && !Model.PuedeEditarFecha)
+        {
+            @* Con el partido finalizado, el torneo cerrado o la ronda bloqueada, ni el árbitro ni la fecha cambian *@
+            <div class="alert alert-info">
+                En este momento no se puede cambiar el árbitro ni la fecha de este partido.
+                Árbitro actual: <strong>@(p.Arbitro?.NombreUsuario ?? "sin designar")</strong> ·
+                Fecha: <strong>@(p.FechaHora?.ToString("dd/MM/yyyy HH:mm") ?? "por definir")</strong>.
+            </div>
+        }
 
         @if (Model.PuedeAsignarArbitro)
         {
@@ -361,10 +368,15 @@ else if (Model.EsArbitro && !p.EsDescanso)
                 </form>
             </div>
         }
+    </section>
+}
 
-        @* El historial lo ve SOLO el organizador (el servicio ni siquiera lo carga para los demás). *@
+@* ================= HISTORIAL: cambios de estado (solo el organizador; el servicio ni lo carga para los demás) ================= *@
+@if (seccion == PanelPartido.Historial)
+{
+    <section class="fp-block">
         <div class="fp-panel">
-            <h3 class="fp-section-title">Historial de cambios de estado</h3>
+            <h2 class="fp-section-title">Historial de cambios de estado</h2>
 
             @if (Model.Historial.Count == 0)
             {

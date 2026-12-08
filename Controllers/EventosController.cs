@@ -80,8 +80,9 @@ public class EventosController : ControladorBase
             TempData["Mensaje"] = $"{texto} Marcador: {r.Marcador}.";
         }
 
-        // Es un formulario sin pantalla propia: siempre se vuelve al detalle del partido.
-        return RedirectToAction("Details", "Partidos", new { codigoTorneo, idPartido });
+        // Es un formulario sin pantalla propia: se vuelve al detalle del partido, a la sección Eventos
+        // (así se pueden registrar varios goles seguidos sin tener que volver a entrar).
+        return RedirectToAction("Details", "Partidos", new { codigoTorneo, idPartido, seccion = "eventos" });
     }
 
     // ------------------------------------------------------------------
@@ -119,6 +120,6 @@ public class EventosController : ControladorBase
             TempData["Mensaje"] = $"{texto} Marcador: {r.Marcador}.";
         }
 
-        return RedirectToAction("Details", "Partidos", new { codigoTorneo, idPartido });
+        return RedirectToAction("Details", "Partidos", new { codigoTorneo, idPartido, seccion = "eventos" });
     }
 }

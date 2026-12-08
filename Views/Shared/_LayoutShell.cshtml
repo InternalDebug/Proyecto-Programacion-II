@@ -17,7 +17,12 @@
        ...contenido de la sección...
 
    Cabecera se dibuja a todo el ancho, ENCIMA de la barra lateral y del contenido (en móvil queda
-   sobre las pestañas), y se mantiene igual en todas las secciones. *@
+   sobre las pestañas), y se mantiene igual en todas las secciones.
+
+       @section CabeceraPrincipal { ... }    (opcional, ventana Partido)
+
+   CabeceraPrincipal se dibuja dentro del panel principal, a la DERECHA de la barra lateral y encima
+   del contenido (así lo pide el boceto de la ventana Partido). *@
 @{
     Layout = "_Layout";
     var panel = ViewData["Panel"] as FairPlay.ViewModels.PanelLateralViewModel;
@@ -41,6 +46,7 @@
         <partial name="_PanelLateral" model="panel" />
     }
     <div class="fp-shell__main">
+        @await RenderSectionAsync("CabeceraPrincipal", required: false)
         @RenderBody()
     </div>
 </div>

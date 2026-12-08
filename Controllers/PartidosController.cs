@@ -178,7 +178,7 @@ public class PartidosController : ControladorBase
         }
 
         // Es un formulario sin pantalla propia: siempre se vuelve al detalle del partido.
-        return RedirectToAction(nameof(Details), new { codigoTorneo, idPartido });
+        return RedirectToAction(nameof(Details), new { codigoTorneo, idPartido, seccion = "arbitrajes" });
     }
 
     // ------------------------------------------------------------------
@@ -210,7 +210,7 @@ public class PartidosController : ControladorBase
                 : "La fecha y hora del partido se guardaron correctamente.";
         }
 
-        return RedirectToAction(nameof(Details), new { codigoTorneo, idPartido });
+        return RedirectToAction(nameof(Details), new { codigoTorneo, idPartido, seccion = "arbitrajes" });
     }
 
     // ------------------------------------------------------------------

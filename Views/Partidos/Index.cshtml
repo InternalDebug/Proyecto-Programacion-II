@@ -1,4 +1,5 @@
 @using FairPlay.Services
+@using FairPlay.ViewModels
 @model FairPlay.ViewModels.PartidosTorneoViewModel
 
 @* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
@@ -38,7 +39,8 @@
     <section class="fp-fixture">
         <h2 class="fp-fixture__title">@titulo</h2>
 
-        <div class="fp-table-wrap">
+        @* Escritorio y tableta: tabla *@
+        <div class="fp-table-wrap d-none d-md-block">
             <table class="table table-hover align-middle">
                 <thead>
                     <tr>
@@ -86,6 +88,21 @@
                     }
                 </tbody>
             </table>
+        </div>
+
+        @* Móvil: una tarjeta por partido (la tabla de 7 columnas no cabe en 320 px). Toda la tarjeta lleva al partido. *@
+        <div class="fp-lista-tarjetas d-md-none">
+            @foreach (var p in ronda)
+            {
+                // Texto corto de contexto: "Vuelta" y/o el árbitro designado
+                var partes = new List<string>();
+                if (p.IdCruce.HasValue && p.NumeroPartido == 2) { partes.Add("Vuelta"); }
+                if (p.Arbitro is not null) { partes.Add("Árbitro: " + p.Arbitro.NombreUsuario); }
+
+                var urlPartido = p.EsDescanso ? null : Url.Action("Details", "Partidos", new { codigoTorneo = t.Codigo, idPartido = p.IdPartido });
+
+                <partial name="_TarjetaPartido" model="@(TarjetaPartidoModelo.De(p, urlPartido, partes.Count == 0 ? null : string.Join(" · ", partes)))" />
+            }
         </div>
     </section>
 }

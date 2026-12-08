@@ -985,3 +985,19 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
   background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
   padding: .75rem 1rem;
 }
+
+/* ---------- Bloque 4: ventana Partido ---------- */
+/* Cabecera del partido: dentro del panel principal, a la derecha de la barra lateral */
+.fp-partido-cab { margin-bottom: 1.5rem; }
+.fp-partido-cab__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .4rem; }
+.fp-partido-cab__titulo { font-size: 1.6rem; margin: 0 0 1rem; overflow-wrap: anywhere; }
+/* El marcador con escudos: cada equipo apila escudo y nombre */
+.fp-partido-cab .fp-versus__team { display: flex; flex-direction: column; align-items: center; gap: .55rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .fp-partido-cab__titulo { font-size: 1.35rem; }
+  .fp-partido-cab .fp-versus__team { flex-direction: row; justify-content: center; }
+}
+
+/* Lista de tarjetas de partido (móvil) */
+.fp-lista-tarjetas { display: grid; gap: .75rem; }
+
