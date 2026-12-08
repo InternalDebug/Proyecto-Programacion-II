@@ -1,58 +1,227 @@
+@* Inicio SIN sesión: presentación pública de FairPlay (siete secciones; la séptima, el pie oscuro, vive en _Layout).
+   Con sesión iniciada, HomeController muestra Panel.cshtml en su lugar.
+   Las imágenes son MAQUETAS locales en HTML/CSS con datos de ejemplo (no capturas ni imágenes externas) y están
+   ocultas a los lectores de pantalla; cada una trae una nota visible que aclara que son datos ilustrativos. *@
+@using FairPlay.Models.Enums
+@using FairPlay.ViewModels
 @{
     ViewData["Title"] = "Inicio";
+
+    // Datos de ejemplo para la maqueta de partidos. Las fechas se calculan para que siempre parezcan recientes.
+    var hoy = DateTime.Today;
+    string Fecha(int dias, string hora) => hoy.AddDays(dias).ToString("dd/MM/yyyy") + " " + hora;
+
+    var partidosEjemplo = new[]
+    {
+        new TarjetaPartidoModelo(new LadoPartido("Tigres", null), new LadoPartido("Cóndores", null), "2 - 1", null, EstadoPartido.Finalizado, "Jornada 3", Fecha(-2, "15:00"), null),
+        new TarjetaPartidoModelo(new LadoPartido("Halcones", null), new LadoPartido("Pumas", null), "0 - 0", null, EstadoPartido.Finalizado, "Jornada 3", Fecha(-2, "17:30"), null),
+        new TarjetaPartidoModelo(new LadoPartido("Linces", null), new LadoPartido("Tigres", null), "vs", null, EstadoPartido.Programado, "Jornada 4", Fecha(3, "16:00"), null)
+    };
 }
 
-<section class="fp-hero">
-    @* Líneas de una cancha: círculo central, línea media y área *@
-    <svg class="fp-hero__pitch" viewBox="0 0 800 400" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"
-         fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="420" y="30" width="360" height="340" rx="4" />
-        <line x1="600" y1="30" x2="600" y2="370" />
-        <circle cx="600" cy="200" r="58" />
-        <circle cx="600" cy="200" r="3" fill="currentColor" />
-        <rect x="420" y="120" width="70" height="160" />
-        <rect x="710" y="120" width="70" height="160" />
-    </svg>
+<link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 
-    <div class="fp-hero__body">
-        <div class="fp-eyebrow">Gestión de torneos</div>
-        <h1>Organiza tu torneo. <em>Sin complicaciones.</em></h1>
-        <p>Crea ligas, copas y sistemas suizos, comparte un código y deja que cada equipo encuentre su lugar en la tabla.</p>
+@* ============ 1. HERO ============ *@
+<section class="fpl-hero" aria-labelledby="hero-titulo">
+    <div class="fpl-hero__texto">
+        <p class="fp-eyebrow">Gestión de torneos de fútbol</p>
+        <h1 id="hero-titulo">Organiza tus torneos de fútbol <span class="fpl-acento">en un solo lugar</span></h1>
+        <p class="fpl-lead">Crea campeonatos, administra equipos, organiza partidos y registra resultados. FairPlay te ayuda a mantener toda la información de tu torneo organizada y accesible.</p>
 
-        <div class="d-flex flex-wrap gap-2">
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <a class="btn btn-primary" asp-controller="Torneos" asp-action="Create">Crear torneo</a>
-                <a class="btn btn-outline-secondary" asp-controller="Torneos" asp-action="Index">Mis torneos</a>
-            }
-            else
-            {
-                <a class="btn btn-primary" asp-controller="Cuenta" asp-action="Registro">Empezar</a>
-                <a class="btn btn-outline-secondary" asp-controller="Torneos" asp-action="Buscar">Buscar por código</a>
-            }
+        <div class="fpl-hero__acciones">
+            <a class="btn btn-primary btn-lg" asp-controller="Cuenta" asp-action="Registro">Comienza tu torneo</a>
+            <a class="fpl-enlace" asp-controller="Cuenta" asp-action="Login">Iniciar sesión @Html.Icono("flecha")</a>
         </div>
+
+        <form asp-controller="Torneos" asp-action="Buscar" method="get" class="fpl-buscar">
+            <label for="home-codigo" class="fpl-buscar__label">¿Ya tienes un código de torneo?</label>
+            <div class="fpl-buscar__fila">
+                <input id="home-codigo" name="codigo" class="form-control fp-code-input" maxlength="8" autocomplete="off" placeholder="ABCD2345" />
+                <button type="submit" class="btn btn-outline-secondary">Buscar torneo</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="fpl-hero__visual">
+        <div class="fpl-maqueta" aria-hidden="true">
+            <div class="fpl-ventana">
+                <div class="fpl-ventana__barra">
+                    <span class="fpl-ventana__titulo">Copa Apertura · Posiciones</span>
+                    <partial name="_EstadoBadge" model="EstadoTorneo.EnCurso" />
+                </div>
+                <partial name="_MaquetaTabla" model="@("mini")" />
+            </div>
+
+            <div class="fpl-movil">
+                <div class="fpl-movil__muesca"></div>
+                <div class="fpl-movil__titulo">Jornada 3</div>
+                <div class="fpl-movil__partido">
+                    <div class="fpl-movil__fila"><span>Tigres</span><strong class="fp-num">2</strong></div>
+                    <div class="fpl-movil__fila"><span>Cóndores</span><strong class="fp-num">1</strong></div>
+                    <partial name="_EstadoPartidoBadge" model="EstadoPartido.Finalizado" />
+                </div>
+                <div class="fpl-movil__partido">
+                    <div class="fpl-movil__fila"><span>Halcones</span><strong class="fp-num">0</strong></div>
+                    <div class="fpl-movil__fila"><span>Pumas</span><strong class="fp-num">0</strong></div>
+                    <partial name="_EstadoPartidoBadge" model="EstadoPartido.Finalizado" />
+                </div>
+            </div>
+        </div>
+        <p class="fpl-maqueta__nota">Vista de ejemplo con datos ilustrativos.</p>
     </div>
 </section>
 
-<section class="fp-formats" aria-label="Formatos disponibles">
-    <article class="fp-format">
-        <span class="fp-format__n">01</span>
-        <h3>Liga</h3>
-        <p>Todos contra todos en una sola tabla de posiciones.</p>
-    </article>
-    <article class="fp-format">
-        <span class="fp-format__n">02</span>
-        <h3>Copa</h3>
-        <p>Eliminación directa: pierdes y quedas fuera.</p>
-    </article>
-    <article class="fp-format">
-        <span class="fp-format__n">03</span>
-        <h3>Grupos + Copa</h3>
-        <p>Fase de grupos y luego cruces eliminatorios.</p>
-    </article>
-    <article class="fp-format">
-        <span class="fp-format__n">04</span>
-        <h3>Suizo</h3>
-        <p>Rondas fijas con rivales de nivel parecido.</p>
-    </article>
+@* ============ 2. CONFIGURA TU TORNEO ============ *@
+<section class="fpl-seccion fpl-split" aria-labelledby="config-titulo">
+    <div class="fpl-split__texto">
+        <h2 id="config-titulo">Crea tu torneo con la estructura que necesitas</h2>
+        <ul class="fpl-lista">
+            <li>@Html.Icono("check")<span>Define el nombre y los datos del campeonato</span></li>
+            <li>@Html.Icono("check")<span>Selecciona el formato de competición disponible</span></li>
+            <li>@Html.Icono("check")<span>Administra los equipos participantes</span></li>
+            <li>@Html.Icono("check")<span>Organiza las fases de acuerdo con el formato elegido</span></li>
+        </ul>
+        <div class="fpl-formatos" aria-label="Formatos disponibles">
+            <span class="fp-badge fp-badge--formato">Liga</span>
+            <span class="fp-badge fp-badge--formato">Copa</span>
+            <span class="fp-badge fp-badge--formato">Grupos + Copa</span>
+            <span class="fp-badge fp-badge--formato">Suizo</span>
+        </div>
+    </div>
+    <div class="fpl-split__visual">
+        <div class="fpl-maqueta" aria-hidden="true">
+            <partial name="_MaquetaFormulario" />
+        </div>
+        <p class="fpl-maqueta__nota">Vista de ejemplo del formulario de creación.</p>
+    </div>
+</section>
+
+@* ============ 3. ORGANIZACIÓN DE PARTIDOS ============ *@
+<section class="fpl-seccion fpl-split fpl-split--invertida" aria-labelledby="partidos-titulo">
+    <div class="fpl-split__texto">
+        <h2 id="partidos-titulo">Mantén todos los partidos organizados</h2>
+        <p class="fpl-lead">Consulta los encuentros de cada jornada, sus equipos, fechas y estados desde la gestión del torneo.</p>
+        <ul class="fpl-lista">
+            <li>@Html.Icono("check")<span>Equipos, fecha y hora de cada encuentro</span></li>
+            <li>@Html.Icono("check")<span>Estado del partido y resultado cuando corresponde</span></li>
+            <li>@Html.Icono("check")<span>Partidos agrupados por jornada o ronda</span></li>
+            <li>@Html.Icono("check")<span>Árbitro designado por el organizador</span></li>
+        </ul>
+    </div>
+    <div class="fpl-split__visual">
+        <div class="fpl-maqueta fpl-maqueta--lista" aria-hidden="true">
+            @foreach (var partido in partidosEjemplo)
+            {
+                <partial name="_TarjetaPartido" model="partido" />
+            }
+        </div>
+        <p class="fpl-maqueta__nota">Vista de ejemplo con datos ilustrativos.</p>
+    </div>
+</section>
+
+@* ============ 4. RESULTADOS Y CLASIFICACIÓN ============ *@
+<section class="fpl-seccion fpl-split" aria-labelledby="resultados-titulo">
+    <div class="fpl-split__texto">
+        <h2 id="resultados-titulo">Sigue el desarrollo de cada torneo</h2>
+        <p class="fpl-lead">Consulta los resultados de los encuentros y revisa cómo avanza la competición. En los formatos de liga, la tabla de posiciones resume el rendimiento de los equipos; en los formatos eliminatorios, el cuadro permite seguir los cruces y las rondas.</p>
+    </div>
+    <div class="fpl-split__visual">
+        <div class="fpl-maqueta fpl-maqueta--pila" aria-hidden="true">
+            <div class="fpl-ventana">
+                <div class="fpl-ventana__barra">
+                    <span class="fpl-ventana__titulo">Liga · Tabla de posiciones</span>
+                </div>
+                <partial name="_MaquetaTabla" model="@("completa")" />
+            </div>
+            <div class="fpl-ventana">
+                <div class="fpl-ventana__barra">
+                    <span class="fpl-ventana__titulo">Copa · Cuadro</span>
+                </div>
+                <partial name="_MaquetaCuadro" />
+            </div>
+        </div>
+        <p class="fpl-maqueta__nota">Vista de ejemplo con datos ilustrativos.</p>
+    </div>
+</section>
+
+@* ============ 5. CÓMO FUNCIONA ============ *@
+<section class="fpl-seccion" aria-labelledby="como-titulo">
+    <div class="fpl-seccion__cabecera">
+        <h2 id="como-titulo">Cómo funciona FairPlay</h2>
+        <p class="fpl-lead">Tres pasos, de la idea al campeón.</p>
+    </div>
+    <ol class="fpl-pasos">
+        <li class="fpl-paso">
+            <span class="fpl-paso__icono">@Html.Icono("ajustes", "fp-icon--lg")</span>
+            <span class="fpl-paso__numero" aria-hidden="true">1</span>
+            <h3>Crea y configura</h3>
+            <p>Registra el torneo, define sus datos y selecciona el formato de competición.</p>
+        </li>
+        <li class="fpl-paso">
+            <span class="fpl-paso__icono">@Html.Icono("equipo", "fp-icon--lg")</span>
+            <span class="fpl-paso__numero" aria-hidden="true">2</span>
+            <h3>Administra equipos y partidos</h3>
+            <p>Organiza los participantes y gestiona las fases, jornadas, cruces y encuentros del campeonato.</p>
+        </li>
+        <li class="fpl-paso">
+            <span class="fpl-paso__icono">@Html.Icono("trofeo", "fp-icon--lg")</span>
+            <span class="fpl-paso__numero" aria-hidden="true">3</span>
+            <h3>Registra resultados y consulta el avance</h3>
+            <p>Actualiza los marcadores y consulta la clasificación o el cuadro de acuerdo con el formato.</p>
+        </li>
+    </ol>
+</section>
+
+@* ============ 6. CARACTERÍSTICAS PRINCIPALES ============ *@
+<section class="fpl-seccion" aria-labelledby="caract-titulo">
+    <div class="fpl-seccion__cabecera">
+        <h2 id="caract-titulo">Todo lo que necesitas para tu campeonato</h2>
+    </div>
+    <div class="fpl-caracteristicas">
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("trofeo")</span>
+            <h3>Gestión de torneos</h3>
+            <p>Centraliza la información y la configuración de tus campeonatos.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("equipo")</span>
+            <h3>Administración de equipos</h3>
+            <p>Registra y organiza los equipos que participan en cada torneo.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("capas")</span>
+            <h3>Formatos de competición</h3>
+            <p>Liga, copa, grupos con fase final y sistema suizo.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("lista")</span>
+            <h3>Fases y rondas</h3>
+            <p>Organiza la estructura competitiva y el avance de los participantes.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("balon")</span>
+            <h3>Gestión de partidos</h3>
+            <p>Consulta y administra los encuentros vinculados al torneo.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("editar")</span>
+            <h3>Registro de resultados</h3>
+            <p>Guarda los marcadores de los partidos con las funciones del sistema.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("tabla")</span>
+            <h3>Tabla de posiciones</h3>
+            <p>Consulta el rendimiento y la ubicación de los equipos en los formatos de liga.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("llave")</span>
+            <h3>Cuadros eliminatorios</h3>
+            <p>Visualiza los enfrentamientos y el avance de las rondas en las copas.</p>
+        </article>
+        <article class="fpl-caract">
+            <span class="fpl-caract__icono">@Html.Icono("candado")</span>
+            <h3>Acceso de usuarios</h3>
+            <p>Crea tu cuenta, verifica tu correo y recupera tu contraseña cuando la necesites.</p>
+        </article>
+    </div>
 </section>

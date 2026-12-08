@@ -1,0 +1,47 @@
+@* MAQUETA decorativa: mini cuadro de copa (semifinales y final) con datos de ejemplo.
+   El ganador de cada cruce va en negrita y con una marca de verificación (no depende solo del color). *@
+@{
+    // (equipo, goles, ganador)
+    var semifinales = new[]
+    {
+        new[] { ("Tigres", "2", true), ("Linces", "0", false) },
+        new[] { ("Cóndores", "1", true), ("Halcones", "1", false) }
+    };
+}
+<div class="fpl-cuadro">
+    <div class="fpl-cuadro__ronda">
+        <div class="fpl-cuadro__titulo">Semifinales</div>
+        @foreach (var cruce in semifinales)
+        {
+            <div class="fpl-cruce">
+                @foreach (var (equipo, goles, gana) in cruce)
+                {
+                    <div class="fpl-cruce__fila @(gana ? "is-ganador" : string.Empty)">
+                        <partial name="_Escudo" model="@(new EscudoModelo(equipo, null, "sm"))" />
+                        <span class="fpl-cruce__nombre">@equipo</span>
+                        @if (gana)
+                        {
+                            @Html.Icono("check", "fpl-cruce__check")
+                        }
+                        <span class="fpl-cruce__goles fp-num">@goles</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    <div class="fpl-cuadro__ronda fpl-cuadro__ronda--final">
+        <div class="fpl-cuadro__titulo">Final</div>
+        <div class="fpl-cruce fpl-cruce--final">
+            <div class="fpl-cruce__fila">
+                <partial name="_Escudo" model="@(new EscudoModelo("Tigres", null, "sm"))" />
+                <span class="fpl-cruce__nombre">Tigres</span>
+                <span class="fpl-cruce__goles fp-num">–</span>
+            </div>
+            <div class="fpl-cruce__fila">
+                <partial name="_Escudo" model="@(new EscudoModelo("Cóndores", null, "sm"))" />
+                <span class="fpl-cruce__nombre">Cóndores</span>
+                <span class="fpl-cruce__goles fp-num">–</span>
+            </div>
+        </div>
+    </div>
+</div>

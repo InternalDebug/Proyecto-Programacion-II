@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using FairPlay.Models;
 using FairPlay.Seguridad;
+using FairPlay.Services;
+using FairPlay.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FairPlay.Controllers;
@@ -14,9 +16,34 @@ public class HomeController : Controller
     /// </summary>
     private static readonly int[] CodigosConPagina = { 400, 403, 404, 429 };
 
-    public IActionResult Index()
+    private readonly IServicioTorneos _torneos;
+    private readonly IServicioPartidos _partidos;
+
+    public HomeController(IServicioTorneos torneos, IServicioPartidos partidos)
     {
-        return View();
+        _torneos = torneos;
+        _partidos = partidos;
+    }
+
+    /// <summary>
+    /// Inicio (REDISEÑO, Bloque 2). Dos pantallas según haya sesión o no:
+    ///   - Sin sesión: la presentación pública de FairPlay (Views/Home/Index.cshtml). No consulta nada.
+    ///   - Con sesión: un panel personal (Views/Home/Panel.cshtml) con los torneos del usuario y los
+    ///     partidos que le toca arbitrar. Reutiliza servicios que ya existen; no agrega consultas nuevas.
+    /// </summary>
+    public async Task<IActionResult> Index()
+    {
+        var idUsuario = User.ObtenerIdUsuario();
+
+        if (idUsuario is null)
+        {
+            return View();
+        }
+
+        var torneos = await _torneos.ObtenerDeOrganizadorAsync(idUsuario.Value);
+        var arbitrados = await _partidos.ListarArbitradosAsync(idUsuario.Value);
+
+        return View("Panel", HomePanelViewModel.Crear(User.Identity?.Name, torneos, arbitrados));
     }
 
     public IActionResult Privacy()

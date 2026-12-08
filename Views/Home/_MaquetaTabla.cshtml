@@ -1,0 +1,64 @@
+@* MAQUETA decorativa (no es una pantalla real): tabla de posiciones con datos de ejemplo.
+   Modelo: "mini" (solo PJ y PTS, para el Hero) o "completa" (PJ PG PE PP GF GC DG PTS).
+   Los datos son coherentes: 5 equipos, cada uno con 4 partidos jugados (todos contra todos). *@
+@model string
+@{
+    var completa = Model == "completa";
+    // Equipo, PJ, PG, PE, PP, GF, GC (DG y PTS se calculan para que nunca queden inconsistentes)
+    var filas = new (string Equipo, int G, int E, int P, int GF, int GC)[]
+    {
+        ("Tigres", 3, 1, 0, 8, 3),
+        ("Cóndores", 2, 1, 1, 6, 4),
+        ("Halcones", 2, 0, 2, 5, 6),
+        ("Pumas", 1, 1, 2, 4, 6),
+        ("Linces", 0, 1, 3, 2, 6)
+    };
+}
+<div class="fp-scroll-x">
+    <table class="fpl-tabla">
+        <thead>
+            <tr>
+                <th scope="col" class="fpl-tabla__pos">#</th>
+                <th scope="col">Equipo</th>
+                <th scope="col" class="fp-num">PJ</th>
+                @if (completa)
+                {
+                    <th scope="col" class="fp-num">PG</th>
+                    <th scope="col" class="fp-num">PE</th>
+                    <th scope="col" class="fp-num">PP</th>
+                    <th scope="col" class="fp-num">GF</th>
+                    <th scope="col" class="fp-num">GC</th>
+                    <th scope="col" class="fp-num">DG</th>
+                }
+                <th scope="col" class="fp-num">PTS</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < filas.Length; i++)
+            {
+                var f = filas[i];
+                var dg = f.GF - f.GC;
+                <tr>
+                    <td class="fpl-tabla__pos fp-num">@(i + 1)</td>
+                    <td>
+                        <span class="fpl-tabla__equipo">
+                            <partial name="_Escudo" model="@(new EscudoModelo(f.Equipo, null, "sm"))" />
+                            <span>@f.Equipo</span>
+                        </span>
+                    </td>
+                    <td class="fp-num">@(f.G + f.E + f.P)</td>
+                    @if (completa)
+                    {
+                        <td class="fp-num">@f.G</td>
+                        <td class="fp-num">@f.E</td>
+                        <td class="fp-num">@f.P</td>
+                        <td class="fp-num">@f.GF</td>
+                        <td class="fp-num">@f.GC</td>
+                        <td class="fp-num">@(dg > 0 ? "+" + dg : dg.ToString())</td>
+                    }
+                    <td class="fp-num"><strong>@(f.G * 3 + f.E)</strong></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

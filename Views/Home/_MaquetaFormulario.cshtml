@@ -1,0 +1,37 @@
+@* MAQUETA decorativa: imita el formulario "Crear torneo" con sus etiquetas reales
+   (Nombre, Formato, Máximo de equipos, Puntos por victoria/empate/derrota). NO es un formulario funcional. *@
+<div class="fpl-form">
+    <div class="fpl-form__titulo">Crear torneo</div>
+
+    <div class="fpl-form__campo">
+        <span class="fpl-form__etiqueta">Nombre</span>
+        <span class="fpl-form__valor">Copa Apertura</span>
+    </div>
+
+    <div class="fpl-form__campo">
+        <span class="fpl-form__etiqueta">Formato</span>
+        <span class="fpl-form__valor fpl-form__valor--select">Liga @Html.Icono("chevron-abajo")</span>
+    </div>
+
+    <div class="fpl-form__campo">
+        <span class="fpl-form__etiqueta">Máximo de equipos</span>
+        <span class="fpl-form__valor fp-num">8</span>
+    </div>
+
+    <div class="fpl-form__trio">
+        <div class="fpl-form__campo">
+            <span class="fpl-form__etiqueta">Puntos por victoria</span>
+            <span class="fpl-form__valor fp-num">3</span>
+        </div>
+        <div class="fpl-form__campo">
+            <span class="fpl-form__etiqueta">Puntos por empate</span>
+            <span class="fpl-form__valor fp-num">1</span>
+        </div>
+        <div class="fpl-form__campo">
+            <span class="fpl-form__etiqueta">Puntos por derrota</span>
+            <span class="fpl-form__valor fp-num">0</span>
+        </div>
+    </div>
+
+    <span class="fpl-form__boton">Crear torneo</span>
+</div>

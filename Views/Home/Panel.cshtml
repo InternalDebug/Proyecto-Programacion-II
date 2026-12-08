@@ -1,0 +1,113 @@
+@* Inicio con sesión iniciada: panel personal. Los datos los arma HomeController con servicios existentes. *@
+@using FairPlay.Services
+@model FairPlay.ViewModels.HomePanelViewModel
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+<link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+
+<div class="fp-page-head">
+    <div>
+        <div class="fp-eyebrow">Panel</div>
+        <h1>Hola, @Model.Usuario</h1>
+        <p class="fp-page-head__sub">Aquí tienes un resumen de tus torneos y de los partidos que te tocan.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Torneos" asp-action="Buscar">@Html.Icono("buscar") Buscar torneo</a>
+        <a class="btn btn-primary" asp-controller="Torneos" asp-action="Create">@Html.Icono("plus") Crear torneo</a>
+    </div>
+</div>
+
+<section class="fpl-resumen" aria-label="Resumen">
+    <div class="fpl-resumen__item">
+        <span class="fpl-resumen__valor fp-num">@Model.TotalTorneos</span>
+        <span class="fpl-resumen__texto">@(Model.TotalTorneos == 1 ? "Torneo creado" : "Torneos creados")</span>
+    </div>
+    <div class="fpl-resumen__item">
+        <span class="fpl-resumen__valor fp-num">@Model.TorneosEnCurso</span>
+        <span class="fpl-resumen__texto">@(Model.TorneosEnCurso == 1 ? "Torneo en curso" : "Torneos en curso")</span>
+    </div>
+    <div class="fpl-resumen__item">
+        <span class="fpl-resumen__valor fp-num">@Model.TotalPartidosPendientes</span>
+        <span class="fpl-resumen__texto">@(Model.TotalPartidosPendientes == 1 ? "Partido por arbitrar" : "Partidos por arbitrar")</span>
+    </div>
+</section>
+
+<section class="fpl-bloque" aria-labelledby="panel-torneos">
+    <div class="fpl-bloque__cabecera">
+        <h2 id="panel-torneos">Mis torneos</h2>
+        @if (Model.TotalTorneos > Model.TorneosRecientes.Count)
+        {
+            <a class="fpl-enlace" asp-controller="Torneos" asp-action="Index">Ver todos (@Model.TotalTorneos) @Html.Icono("flecha")</a>
+        }
+    </div>
+
+    @if (Model.TotalTorneos == 0)
+    {
+        <div class="fp-empty">
+            <div class="fp-empty__ball" aria-hidden="true"></div>
+            <p class="mb-3">Todavía no has creado ningún torneo.</p>
+            <a asp-controller="Torneos" asp-action="Create" class="btn btn-primary">Crear mi primer torneo</a>
+        </div>
+    }
+    else
+    {
+        <div class="fp-tournaments">
+            @foreach (var torneo in Model.TorneosRecientes)
+            {
+                <article class="fp-match">
+                    <span class="fp-match__code">@torneo.Codigo</span>
+
+                    <div>
+                        <a class="fp-match__name" asp-controller="Torneos" asp-action="Details" asp-route-id="@torneo.Codigo">@torneo.Nombre</a>
+                        <div class="fp-match__meta">
+                            <span class="fp-badge fp-badge--formato">@Html.DisplayFor(m => torneo.Formato)</span>
+                            <partial name="_EstadoBadge" model="torneo.Estado" />
+                        </div>
+                    </div>
+
+                    <div class="fp-match__actions">
+                        <a class="fp-icon-link" asp-controller="Torneos" asp-action="Details" asp-route-id="@torneo.Codigo">Abrir<span class="visually-hidden"> @torneo.Nombre</span></a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@if (Model.TotalPartidosPendientes > 0)
+{
+    <section class="fpl-bloque" aria-labelledby="panel-partidos">
+        <div class="fpl-bloque__cabecera">
+            <h2 id="panel-partidos">Mis próximos partidos</h2>
+            <a class="fpl-enlace" asp-controller="Partidos" asp-action="Arbitrados">Ver todos @Html.Icono("flecha")</a>
+        </div>
+        <p class="fpl-bloque__nota">Partidos en los que el organizador te designó como árbitro.</p>
+
+        <div class="fpl-rejilla-2">
+            @foreach (var p in Model.ProximosPartidos)
+            {
+                var torneo = ReglasPartido.TorneoDe(p);
+                var url = Url.Action("Details", "Partidos", new { codigoTorneo = torneo.Codigo, idPartido = p.IdPartido });
+                var etiqueta = string.IsNullOrEmpty(p.Ronda?.Nombre) ? torneo.Nombre : torneo.Nombre + " · " + p.Ronda!.Nombre;
+
+                <partial name="_TarjetaPartido" model="FairPlay.ViewModels.TarjetaPartidoModelo.De(p, url, etiqueta)" />
+            }
+        </div>
+    </section>
+}
+
+<section class="fpl-bloque" aria-labelledby="panel-codigo">
+    <div class="fpl-codigo">
+        <div>
+            <h2 id="panel-codigo">¿Tienes un código de torneo?</h2>
+            <p class="fpl-bloque__nota mb-0">Introduce el código de 8 caracteres que te compartió el organizador.</p>
+        </div>
+        <form asp-controller="Torneos" asp-action="Buscar" method="get" class="fpl-buscar__fila">
+            <label for="panel-codigo-input" class="visually-hidden">Código del torneo</label>
+            <input id="panel-codigo-input" name="codigo" class="form-control fp-code-input" maxlength="8" autocomplete="off" placeholder="ABCD2345" />
+            <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+        </form>
+    </div>
+</section>

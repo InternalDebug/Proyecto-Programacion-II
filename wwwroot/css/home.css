@@ -1,0 +1,222 @@
+/* ==========================================================================
+   FairPlay · Estilos del Inicio (Bloque 2)
+   Se carga solo desde Views/Home/Index.cshtml y Panel.cshtml.
+   Usa las variables de site.css (colores, radios), así que sigue solo el modo claro y oscuro.
+   Prefijo fpl- = "FairPlay landing", para no chocar con las clases fp-* del resto del sitio.
+   ========================================================================== */
+
+/* ---------- Piezas comunes ---------- */
+.fpl-acento { color: var(--fp-pitch); }
+.fpl-lead { color: var(--fp-muted); font-size: 1.08rem; line-height: 1.6; max-width: 56ch; }
+
+.fpl-enlace {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-weight: 600; color: var(--fp-pitch-dark);
+}
+.fpl-enlace:hover { color: var(--fp-pitch); }
+
+/* Lista con marcas de verificación */
+.fpl-lista { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; gap: .8rem; }
+.fpl-lista li { display: flex; align-items: flex-start; gap: .7rem; line-height: 1.45; }
+.fpl-lista .fp-icon {
+  margin-top: .1rem; padding: .2rem; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%;
+  background: var(--fp-pitch-soft); color: var(--fp-pitch-dark);
+}
+
+/* ---------- Secciones ---------- */
+.fpl-seccion { padding: 3.5rem 0; }
+.fpl-seccion + .fpl-seccion { border-top: 1px solid var(--fp-line); }
+.fpl-seccion h2 {
+  font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+  line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 1rem;
+}
+.fpl-seccion__cabecera { text-align: center; max-width: 40rem; margin: 0 auto 2.5rem; }
+.fpl-seccion__cabecera .fpl-lead { margin-inline: auto; }
+
+/* Dos columnas (texto + maqueta); se apilan en pantallas pequeñas */
+.fpl-split { display: grid; gap: 2.5rem; align-items: center; }
+.fpl-split__texto, .fpl-split__visual { min-width: 0; }
+@media (min-width: 992px) {
+  .fpl-seccion { padding: 5rem 0; }
+  .fpl-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4rem; }
+  .fpl-split--invertida .fpl-split__visual { order: -1; }
+}
+
+/* ---------- 1. Hero ---------- */
+.fpl-hero { display: grid; gap: 3rem; align-items: center; padding: .5rem 0 3.5rem; }
+.fpl-hero__texto, .fpl-hero__visual { min-width: 0; }
+.fpl-hero h1 {
+  font-size: clamp(2.15rem, 5.2vw, 3.5rem);
+  line-height: 1.07; letter-spacing: -0.04em;
+  margin: .5rem 0 1.15rem;
+}
+.fpl-hero__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin: 1.75rem 0 2rem; }
+@media (min-width: 992px) {
+  .fpl-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; padding: 2rem 0 5rem; }
+}
+
+/* Buscador por código (Hero y panel) */
+.fpl-buscar__label { display: block; font-size: .9rem; font-weight: 600; color: var(--fp-muted); margin-bottom: .5rem; }
+.fpl-buscar__fila { display: flex; gap: .5rem; max-width: 26rem; }
+.fpl-buscar__fila .form-control { min-width: 0; }
+.fpl-buscar__fila .btn { white-space: nowrap; }
+
+/* ---------- Maquetas (imágenes ilustrativas hechas con HTML y CSS) ---------- */
+.fpl-maqueta { position: relative; }
+.fpl-maqueta__nota { margin: .85rem 0 0; font-size: .8rem; color: var(--fp-muted); text-align: center; }
+
+/* Ventana: tarjeta con barra de título */
+.fpl-ventana {
+  background: var(--fp-surface);
+  border: 1px solid var(--fp-line);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px -24px rgba(15, 26, 20, .28);
+  overflow: hidden;
+}
+.fpl-ventana__barra {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .8rem 1.1rem;
+  border-bottom: 1px solid var(--fp-line);
+}
+.fpl-ventana__titulo { font-size: .85rem; font-weight: 700; }
+
+/* Teléfono: se superpone a la esquina inferior derecha de la ventana (solo en pantallas anchas) */
+.fpl-movil {
+  width: 15rem; margin: 1.25rem auto 0;
+  background: var(--fp-surface);
+  border: 6px solid var(--fp-ink);
+  border-radius: 28px;
+  padding: .8rem .8rem 1rem;
+  box-shadow: 0 24px 50px -20px rgba(15, 26, 20, .45);
+}
+.fpl-movil__muesca { width: 3.2rem; height: .3rem; margin: 0 auto .8rem; border-radius: 99px; background: var(--fp-line-strong); }
+.fpl-movil__titulo { font-size: .78rem; font-weight: 700; color: var(--fp-muted); margin-bottom: .6rem; }
+.fpl-movil__partido { border: 1px solid var(--fp-line); border-radius: 12px; padding: .6rem .7rem; margin-bottom: .55rem; display: grid; gap: .25rem; justify-items: start; }
+.fpl-movil__fila { display: flex; justify-content: space-between; width: 100%; font-size: .88rem; }
+@media (min-width: 576px) {
+  .fpl-hero__visual .fpl-maqueta { padding-bottom: 5.5rem; }
+  .fpl-movil { position: absolute; right: -.5rem; bottom: 0; margin: 0; }
+}
+@media (min-width: 1200px) { .fpl-movil { right: -1.5rem; } }
+
+/* Tabla de posiciones de ejemplo */
+.fpl-tabla { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.fpl-tabla th {
+  padding: .6rem .75rem; text-align: left; white-space: nowrap;
+  font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: var(--fp-muted);
+  border-bottom: 1px solid var(--fp-line);
+}
+.fpl-tabla td { padding: .55rem .75rem; border-bottom: 1px solid var(--fp-line); white-space: nowrap; }
+.fpl-tabla tbody tr:last-child td { border-bottom: 0; }
+.fpl-tabla .fp-num { text-align: right; }
+.fpl-tabla__pos { width: 2rem; color: var(--fp-muted); }
+.fpl-tabla__equipo { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; }
+
+/* Formulario de ejemplo (imita "Crear torneo"; no es funcional) */
+.fpl-form {
+  background: var(--fp-surface);
+  border: 1px solid var(--fp-line);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px -24px rgba(15, 26, 20, .28);
+  padding: 1.5rem;
+  display: grid; gap: 1rem;
+}
+.fpl-form__titulo { font-size: 1.05rem; font-weight: 700; }
+.fpl-form__campo { display: grid; gap: .35rem; min-width: 0; }
+.fpl-form__etiqueta { font-size: .8rem; font-weight: 600; color: var(--fp-muted); }
+.fpl-form__valor {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: .6rem .8rem;
+  border: 1px solid var(--fp-line-strong); border-radius: var(--fp-radius-sm);
+  background: var(--fp-bg);
+  font-size: .92rem;
+}
+.fpl-form__trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.fpl-form__boton {
+  justify-self: start;
+  padding: .6rem 1.2rem; border-radius: var(--fp-radius-sm);
+  background: var(--fp-pitch); color: #fff; font-weight: 600; font-size: .92rem;
+}
+@media (max-width: 420px) { .fpl-form__trio { grid-template-columns: 1fr; } }
+
+/* Lista de partidos de ejemplo (usa la misma tarjeta real del sitio) */
+.fpl-maqueta--lista { display: grid; gap: .85rem; }
+.fpl-maqueta--lista .fp-tarjeta-partido { box-shadow: 0 14px 36px -24px rgba(15, 26, 20, .3); }
+.fpl-maqueta--pila { display: grid; gap: 1.25rem; }
+
+/* Mini cuadro de copa */
+.fpl-cuadro { display: flex; gap: 2rem; padding: 1.1rem; overflow-x: auto; }
+.fpl-cuadro__ronda { display: grid; align-content: space-around; gap: 1rem; min-width: 11.5rem; flex: 1; }
+.fpl-cuadro__titulo { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fp-muted); }
+.fpl-cruce { border: 1px solid var(--fp-line); border-radius: var(--fp-radius-sm); overflow: hidden; }
+.fpl-cruce__fila { display: flex; align-items: center; gap: .55rem; padding: .45rem .65rem; font-size: .88rem; }
+.fpl-cruce__fila + .fpl-cruce__fila { border-top: 1px solid var(--fp-line); }
+.fpl-cruce__nombre { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fpl-cruce__goles { font-weight: 700; }
+.fpl-cruce__fila.is-ganador { background: var(--fp-pitch-soft); font-weight: 700; }
+.fpl-cruce__check { color: var(--fp-pitch-dark); }
+.fpl-cruce--final { border-color: var(--fp-pitch); box-shadow: 0 0 0 1px var(--fp-pitch); }
+
+/* ---------- 5. Cómo funciona ---------- */
+.fpl-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .fpl-pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+.fpl-paso {
+  position: relative;
+  background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+  padding: 1.75rem 1.5rem 1.5rem;
+  text-align: center;
+}
+.fpl-paso__icono {
+  display: inline-grid; place-items: center;
+  width: 3.4rem; height: 3.4rem; border-radius: 16px;
+  background: var(--fp-pitch-soft); color: var(--fp-pitch-dark);
+  margin-bottom: 1rem;
+}
+.fpl-paso__numero {
+  position: absolute; top: 1rem; left: 1rem;
+  font-size: .8rem; font-weight: 700; color: var(--fp-muted);
+}
+.fpl-paso h3 { font-size: 1.08rem; margin: 0 0 .5rem; }
+.fpl-paso p { margin: 0; color: var(--fp-muted); font-size: .95rem; line-height: 1.55; }
+
+/* ---------- 6. Características (3 columnas en escritorio, 2 en tableta, 1 en móvil) ---------- */
+.fpl-caracteristicas { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px)  { .fpl-caracteristicas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 992px)  { .fpl-caracteristicas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+.fpl-caract {
+  background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+  padding: 1.4rem;
+}
+.fpl-caract__icono {
+  display: inline-grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; border-radius: 12px;
+  background: var(--fp-pitch-soft); color: var(--fp-pitch-dark);
+  margin-bottom: .9rem;
+}
+.fpl-caract h3 { font-size: 1.02rem; margin: 0 0 .35rem; }
+.fpl-caract p { margin: 0; color: var(--fp-muted); font-size: .92rem; line-height: 1.5; }
+
+/* ---------- Panel con sesión ---------- */
+.fpl-resumen { display: grid; gap: .85rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 2.5rem; }
+@media (max-width: 575.98px) { .fpl-resumen { grid-template-columns: minmax(0, 1fr); } }
+.fpl-resumen__item {
+  display: grid; gap: .15rem;
+  background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+  padding: 1rem 1.25rem;
+}
+.fpl-resumen__valor { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.fpl-resumen__texto { color: var(--fp-muted); font-size: .88rem; }
+
+.fpl-bloque { margin-bottom: 2.5rem; }
+.fpl-bloque__cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.fpl-bloque__cabecera h2, .fpl-codigo h2 { font-size: 1.25rem; margin: 0; }
+.fpl-bloque__nota { color: var(--fp-muted); font-size: .92rem; margin: -.5rem 0 1rem; }
+.fpl-rejilla-2 { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 992px) { .fpl-rejilla-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fpl-codigo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem;
+  background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+  padding: 1.25rem 1.5rem;
+}
+.fpl-codigo .fpl-bloque__nota { margin: .25rem 0 0; }
