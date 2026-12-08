@@ -1,5 +1,14 @@
 @using FairPlay.Models.Enums
 @model FairPlay.ViewModels.EquipoDetalleViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Equipo.Torneo!, PanelTorneo.Equipos, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Equipo.Torneo!))" />
+}
 @{
     var equipo = Model.Equipo;
     var torneo = equipo.Torneo!;
@@ -11,8 +20,6 @@
     // El torneo finalizado ya no admite cambios en los planteles
     bool torneoFinalizado = torneo.Estado == EstadoTorneo.Finalizado;
 }
-
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@torneo.Codigo" class="fp-back">&larr; @torneo.Nombre</a>
 
 <section class="fp-hero-head">
     <div class="d-flex flex-wrap align-items-center gap-3">

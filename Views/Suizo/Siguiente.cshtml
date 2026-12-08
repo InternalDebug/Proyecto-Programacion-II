@@ -1,18 +1,24 @@
 @using FairPlay.Services
 @model FairPlay.ViewModels.SiguienteRondaViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Torneo, PanelTorneo.General, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Torneo))" />
+}
 @{
     var t = Model.Torneo;
     ViewData["Title"] = $"Ronda {Model.NumeroRonda} - " + t.Nombre;
     var descansa = Model.Partidos.FirstOrDefault(p => p.IdVisitante is null);
 }
 
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
-
 <div class="fp-page-head">
     <div>
         <div class="fp-eyebrow">Sistema suizo · Organizador</div>
         <h1>Ronda @Model.NumeroRonda de @Model.TotalRondas</h1>
-        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
     </div>
     <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tabla</a>
 </div>

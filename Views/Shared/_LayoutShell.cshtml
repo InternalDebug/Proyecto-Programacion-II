@@ -16,7 +16,8 @@
        @section Cabecera { ...nombre del torneo, insignias, acciones... }    (opcional)
        ...contenido de la sección...
 
-   Cabecera se dibuja encima del contenido y se mantiene igual en todas las secciones. *@
+   Cabecera se dibuja a todo el ancho, ENCIMA de la barra lateral y del contenido (en móvil queda
+   sobre las pestañas), y se mantiene igual en todas las secciones. *@
 @{
     Layout = "_Layout";
     var panel = ViewData["Panel"] as FairPlay.ViewModels.PanelLateralViewModel;
@@ -27,13 +28,19 @@
     @await RenderSectionAsync("Scripts", required: false)
 }
 
+@if (IsSectionDefined("Cabecera"))
+{
+    <div class="fp-shell__cab">
+        @await RenderSectionAsync("Cabecera", required: false)
+    </div>
+}
+
 <div class="fp-shell">
     @if (panel is not null)
     {
         <partial name="_PanelLateral" model="panel" />
     }
     <div class="fp-shell__main">
-        @await RenderSectionAsync("Cabecera", required: false)
         @RenderBody()
     </div>
 </div>

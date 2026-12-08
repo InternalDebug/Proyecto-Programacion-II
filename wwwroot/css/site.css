@@ -153,6 +153,9 @@ main.container-main { padding-top: 2.5rem; }
   --bs-btn-color: #fff;
   --bs-btn-hover-color: #fff;
   --bs-btn-active-color: #fff;
+  --bs-btn-disabled-bg: var(--fp-pitch);
+  --bs-btn-disabled-border-color: var(--fp-pitch);
+  --bs-btn-disabled-color: #fff;
 }
 .btn-outline-secondary {
   --bs-btn-color: var(--fp-ink);
@@ -953,4 +956,32 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
   margin-top: 2.5rem; padding-top: 1.25rem;
   border-top: 1px solid var(--pie-linea);
   color: var(--pie-tenue); font-size: .82rem;
+}
+
+/* ---------- Bloque 3: ventana Torneo ---------- */
+/* La cabecera va a todo el ancho, encima de la barra lateral y del contenido */
+.fp-shell__cab { margin-bottom: 1rem; }
+.fp-shell__cab .fp-hero-head { margin-bottom: 0; }
+
+/* Cabecera compacta de las páginas hermanas (_CabeceraTorneo) */
+.fp-torneo-cab .fp-back { margin-bottom: .6rem; }
+.fp-torneo-cab__linea { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.fp-torneo-cab__nombre { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+/* Pestañas de estadísticas (Posiciones / Goleadores / Disciplina) */
+.fp-subtabs { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: thin; margin-bottom: 1.5rem; border-bottom: 1px solid var(--fp-line); }
+.fp-subtabs__link {
+  padding: .6rem .95rem; white-space: nowrap;
+  color: var(--fp-muted); font-weight: 600; font-size: .93rem;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.fp-subtabs__link:hover { color: var(--fp-ink); text-decoration: none; }
+.fp-subtabs__link.is-active { color: var(--fp-ink); border-bottom-color: var(--fp-pitch); font-weight: 700; }
+
+/* Lista de equipos en móvil: una tarjeta por equipo */
+.fp-lista-equipos { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.fp-lista-equipos__item {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+  padding: .75rem 1rem;
 }

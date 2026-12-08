@@ -1,0 +1,29 @@
+@* Cabecera compacta del torneo para las páginas hermanas de la ventana Torneo
+   (Partidos, Calendario, Estadísticas, Llave...): enlace de regreso + nombre + código + formato + estado.
+   Va dentro de @section Cabecera, así se ve igual en todas las secciones.
+   Uso:  @section Cabecera { <partial name="_CabeceraTorneo" model="@(new CabeceraTorneoModelo(Model.Torneo))" /> }
+   El nombre es un <p> y no un <h1>: cada página ya tiene su propio título principal (h1). *@
+@using FairPlay.Models.Enums
+@using FairPlay.Seguridad
+@model FairPlay.ViewModels.CabeceraTorneoModelo
+@{
+    var t = Model.Torneo;
+    // Un organizador vuelve a "Mis torneos"; cualquier otra persona, al buscador
+    bool esOrganizador = User.ObtenerIdUsuario() == t.IdOrganizador;
+}
+<div class="fp-torneo-cab">
+    @if (esOrganizador)
+    {
+        <a asp-controller="Torneos" asp-action="Index" class="fp-back">&larr; Mis torneos</a>
+    }
+    else
+    {
+        <a asp-controller="Torneos" asp-action="Buscar" class="fp-back">&larr; Buscar torneo</a>
+    }
+    <div class="fp-torneo-cab__linea">
+        <p class="fp-torneo-cab__nombre">@t.Nombre</p>
+        <code>@t.Codigo</code>
+        <span class="fp-badge fp-badge--formato">@Html.DisplayFor(m => m.Torneo.Formato)</span>
+        <partial name="_EstadoBadge" model="t.Estado" />
+    </div>
+</div>

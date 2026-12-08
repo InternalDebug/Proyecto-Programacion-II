@@ -1,5 +1,6 @@
 @using FairPlay.Models.Enums
 @using FairPlay.Services
+@using FairPlay.ViewModels
 @model FairPlay.ViewModels.TorneoDetalleViewModel
 @{
     ViewData["Title"] = Model.Torneo.Nombre;
@@ -10,54 +11,41 @@
     var textoBoton = siguiente == EstadoTorneo.Inscripcion ? "Abrir inscripciones" : "Cerrar inscripciones";
 }
 
-@if (Model.EsOrganizador)
-{
-    <a asp-action="Index" class="fp-back">&larr; Mis torneos</a>
+@* Sección que se está viendo: "general" (por defecto) o "equipos". Mismo patrón que la ventana Partido (D6):
+   la misma acción GET con ?seccion=, sin rutas nuevas. Cualquier otro valor cae en General. *@
+@{
+    var verEquipos = string.Equals(Context.Request.Query["seccion"].ToString(), "equipos", StringComparison.OrdinalIgnoreCase);
+
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, t, verEquipos ? PanelTorneo.Equipos : PanelTorneo.General, User);
 }
-else
-{
-    <a asp-action="Buscar" class="fp-back">&larr; Buscar torneo</a>
-}
 
-<section class="fp-hero-head">
-    <div class="fp-eyebrow">Torneo</div>
-    <h1>@t.Nombre</h1>
-    <div class="fp-hero-head__meta">
-        <code>@t.Codigo</code>
-        <span class="fp-badge fp-badge--formato">@Html.DisplayFor(m => m.Torneo.Formato)</span>
-        <partial name="_EstadoBadge" model="t.Estado" />
-    </div>
+@* La cabecera es igual en General y en Equipos: nombre, código, formato, estado y las acciones del organizador.
+   Las acciones públicas (partidos, llave, estadísticas) ya no son botones: están en la barra lateral. *@
+@section Cabecera {
+    @if (Model.EsOrganizador)
+    {
+        <a asp-action="Index" class="fp-back">&larr; Mis torneos</a>
+    }
+    else
+    {
+        <a asp-action="Buscar" class="fp-back">&larr; Buscar torneo</a>
+    }
 
-    @* Acciones para cualquier visitante: los partidos y la llave son públicos para quien conozca el código *@
-    <div class="fp-actions">
-        <a asp-controller="Partidos" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver partidos</a>
-
-        @* Copa y Grupos + Copa: la llave también es pública (en Grupos + Copa está vacía hasta cerrar los grupos). *@
-        @if ((t.Formato == FormatoTorneo.Copa || t.Formato == FormatoTorneo.GruposCopa)
-             && (t.Estado == EstadoTorneo.EnCurso || t.Estado == EstadoTorneo.Finalizado))
-        {
-            <a asp-controller="Eliminatoria" asp-action="Llave" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver llave</a>
-        }
-
-        @* Paso 7: estadísticas públicas. Existen desde que el torneo empieza; la Copa no tiene tabla. *@
-        @if (ReglasPosiciones.EstadisticasDisponibles(t.Estado))
-        {
-            if (ReglasPosiciones.FormatoConTabla(t.Formato))
-            {
-                <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Posiciones</a>
-            }
-            <a asp-controller="Posiciones" asp-action="Goleadores" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Goleadores</a>
-            <a asp-controller="Posiciones" asp-action="Disciplina" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Disciplina</a>
-        }
+    <section class="fp-hero-head">
+        <div class="fp-eyebrow">Torneo</div>
+        <h1>@t.Nombre</h1>
+        <div class="fp-hero-head__meta">
+            <code>@t.Codigo</code>
+            <span class="fp-badge fp-badge--formato">@Html.DisplayFor(m => m.Torneo.Formato)</span>
+            <partial name="_EstadoBadge" model="t.Estado" />
+        </div>
 
         @* Solo el organizador ve estos botones (el servicio vuelve a comprobarlo en cada operación) *@
         @if (Model.EsOrganizador)
         {
-            <span class="fp-actions__sep" aria-hidden="true"></span>
-
-            @if (t.Estado == EstadoTorneo.Inscripcion)
-            {
-                @if (ReglasCalendario.FormatoDisponible(t.Formato))
+            <div class="fp-actions">
+                @if (t.Estado == EstadoTorneo.Inscripcion && ReglasCalendario.FormatoDisponible(t.Formato))
                 {
                     <a asp-controller="Calendario" asp-action="Preparar" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">
                         @(t.Formato switch
@@ -69,241 +57,256 @@ else
                         })
                     </a>
                 }
-            }
-            else if (t.Estado == EstadoTorneo.EnCurso || t.Estado == EstadoTorneo.Finalizado)
-            {
-                <a asp-controller="Calendario" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Gestionar calendario</a>
-            }
 
-            @if (siguiente is not null)
-            {
-                @if (Model.OmitirAvisoCambioEstado)
+                @if (siguiente is not null)
                 {
-                    @* Marcó "No mostrar de nuevo": el botón cambia el estado directamente (POST) *@
-                    <form asp-action="CambiarEstado" asp-route-id="@t.Codigo" method="post">
-                        <input type="hidden" name="nuevoEstado" value="@siguiente" />
-                        <button type="submit" class="btn btn-outline-secondary">@textoBoton</button>
-                    </form>
+                    @if (Model.OmitirAvisoCambioEstado)
+                    {
+                        @* Marcó "No mostrar de nuevo": el botón cambia el estado directamente (POST) *@
+                        <form asp-action="CambiarEstado" asp-route-id="@t.Codigo" method="post">
+                            <input type="hidden" name="nuevoEstado" value="@siguiente" />
+                            <button type="submit" class="btn btn-outline-secondary">@textoBoton</button>
+                        </form>
+                    }
+                    else
+                    {
+                        @* Primero muestra la pantalla informativa (con la casilla "No mostrar de nuevo") *@
+                        <a asp-action="ConfirmarEstado" asp-route-id="@t.Codigo" asp-route-nuevoEstado="@siguiente" class="btn btn-outline-secondary">@textoBoton</a>
+                    }
+                }
+
+                <a asp-action="Edit" asp-route-id="@t.Codigo" class="btn btn-outline-secondary">Editar</a>
+                <a asp-action="Delete" asp-route-id="@t.Codigo" class="btn btn-outline-danger">Eliminar</a>
+            </div>
+        }
+    </section>
+}
+
+@if (!verEquipos)
+{
+    @* Campeón de cualquier formato disponible (solo llega con el torneo Finalizado) *@
+    @if (Model.Campeon is not null)
+    {
+        <div class="fp-champion">
+            <span aria-hidden="true">🏆</span>
+            <span>Campeón: @Model.Campeon</span>
+        </div>
+    }
+
+    @* Entrega E: rondas del Sistema Suizo. "Suizo" solo se llena para el organizador de un Suizo con calendario. *@
+    @if (Model.Suizo is { } suizo && t.Estado == EstadoTorneo.EnCurso)
+    {
+        <section class="fp-panel mb-3">
+            <h2 class="fp-section-title">Rondas del sistema suizo</h2>
+
+            <p class="text-muted">
+                Ronda <strong>@suizo.RondasGeneradas</strong> de <strong>@suizo.NumRondas</strong>.
+                @if (suizo.PuedeGenerar)
+                {
+                    <text>La ronda actual terminó: ya puedes generar la siguiente.</text>
                 }
                 else
                 {
-                    @* Primero muestra la pantalla informativa (con la casilla "No mostrar de nuevo") *@
-                    <a asp-action="ConfirmarEstado" asp-route-id="@t.Codigo" asp-route-nuevoEstado="@siguiente" class="btn btn-outline-secondary">@textoBoton</a>
+                    <text>@suizo.MotivoNoGenerar</text>
                 }
-            }
-
-            <a asp-action="Edit" asp-route-id="@t.Codigo" class="btn btn-outline-secondary">Editar</a>
-            <a asp-action="Delete" asp-route-id="@t.Codigo" class="btn btn-outline-danger">Eliminar</a>
-        }
-    </div>
-
-</section>
-
-@* Campeón de cualquier formato disponible (solo llega con el torneo Finalizado) *@
-@if (Model.Campeon is not null)
-{
-    <div class="fp-champion">
-        <span aria-hidden="true">🏆</span>
-        <span>Campeón: @Model.Campeon</span>
-    </div>
-}
-
-@* Entrega E: rondas del Sistema Suizo. "Suizo" solo se llena para el organizador de un Suizo con calendario. *@
-@if (Model.Suizo is { } suizo && t.Estado == EstadoTorneo.EnCurso)
-{
-    <section class="fp-panel mb-3">
-        <h2 class="fp-section-title">Rondas del sistema suizo</h2>
-
-        <p class="text-muted">
-            Ronda <strong>@suizo.RondasGeneradas</strong> de <strong>@suizo.NumRondas</strong>.
-            @if (suizo.PuedeGenerar)
-            {
-                <text>La ronda actual terminó: ya puedes generar la siguiente.</text>
-            }
-            else
-            {
-                <text>@suizo.MotivoNoGenerar</text>
-            }
-        </p>
-
-        <div class="fp-actions">
-            @if (suizo.PuedeGenerar)
-            {
-                <a asp-controller="Suizo" asp-action="Siguiente" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Generar ronda @(suizo.RondasGeneradas + 1)</a>
-            }
-            else
-            {
-                <button type="button" class="btn btn-primary" disabled>Generar ronda @(suizo.RondasGeneradas + 1)</button>
-            }
-
-            @if (suizo.PuedeAcortar)
-            {
-                <form asp-controller="Suizo" asp-action="Acortar" asp-route-codigoTorneo="@t.Codigo" method="post"
-                      onsubmit="return confirm('¿Terminar el torneo con las rondas ya jugadas?');">
-                    <button type="submit" class="btn btn-warning">Terminar con las rondas jugadas</button>
-                </form>
-            }
-
-            @if (suizo.PuedeDeshacer)
-            {
-                <form asp-controller="Suizo" asp-action="Deshacer" asp-route-codigoTorneo="@t.Codigo" method="post"
-                      onsubmit="return confirm('¿Deshacer la última ronda? Se borrarán sus partidos, fechas y árbitros.');">
-                    <button type="submit" class="btn btn-outline-danger">Deshacer la última ronda</button>
-                </form>
-            }
-        </div>
-
-        @if (!suizo.PuedeDeshacer && suizo.MotivoNoDeshacer is not null && suizo.RondasGeneradas > 1)
-        {
-            <p class="text-muted small mt-2 mb-0">@suizo.MotivoNoDeshacer</p>
-        }
-    </section>
-}
-
-@* Paso 7: cierre y reapertura. "Cierre" solo se llena para el organizador de una Liga o un Sistema Suizo. *@
-@if (Model.Cierre is { } cierre && ReglasPosiciones.EstadisticasDisponibles(t.Estado))
-{
-    <section class="fp-panel mb-3">
-        <h2 class="fp-section-title">Cierre del torneo</h2>
-
-        @if (cierre.PuedeReabrir)
-        {
-            <p class="text-muted">Para corregir un resultado, reabre el torneo y después el partido. El campeón deja de mostrarse hasta que vuelvas a finalizarlo.</p>
-
-            <form asp-controller="Cierre" asp-action="Reabrir" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Reabrir el torneo?');">
-                <button type="submit" class="btn btn-warning">Reabrir torneo</button>
-            </form>
-        }
-        else
-        {
-            <p class="text-muted">@(cierre.MotivoNoCerrar ?? "Todos los partidos están finalizados. Revisa los resultados antes de cerrar.")</p>
-
-            <form asp-controller="Cierre" asp-action="Cerrar" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Finalizar el torneo? El campeón será el primero de la tabla.');">
-                <button type="submit" class="btn btn-primary" disabled="@(!cierre.PuedeCerrar)">Finalizar torneo</button>
-            </form>
-        }
-    </section>
-}
-
-@* Entrega D: cerrar y reabrir la fase de grupos. "FaseGrupos" solo se llena para el organizador. *@
-@if (Model.FaseGrupos is { } grupos && t.Estado == EstadoTorneo.EnCurso)
-{
-    <section class="fp-panel mb-3">
-        <h2 class="fp-section-title">Fase de grupos</h2>
-
-        @if (grupos.Cerrada)
-        {
-            <p class="text-muted">
-                @(grupos.PuedeReabrir
-                    ? "La fase de grupos está cerrada y la eliminatoria todavía no empezó. Si necesitas corregir un resultado, puedes reabrirla: se borrará la llave, con sus fechas y árbitros."
-                    : grupos.MotivoNoReabrir)
             </p>
 
-            <form asp-controller="Grupos" asp-action="Reabrir" asp-route-codigoTorneo="@t.Codigo" method="post"
-                  onsubmit="return confirm('¿Reabrir la fase de grupos? Se borrará la eliminatoria con sus fechas y árbitros.');">
-                <button type="submit" class="btn btn-warning" disabled="@(!grupos.PuedeReabrir)">Reabrir fase de grupos</button>
-            </form>
-        }
-        else
-        {
-            <p class="text-muted">@(grupos.MotivoNoCerrar ?? "Todos los partidos de grupos están finalizados. Revisa los clasificados y los cruces antes de cerrar.")</p>
+            <div class="fp-actions">
+                @if (suizo.PuedeGenerar)
+                {
+                    <a asp-controller="Suizo" asp-action="Siguiente" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Generar ronda @(suizo.RondasGeneradas + 1)</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-primary" disabled>Generar ronda @(suizo.RondasGeneradas + 1)</button>
+                }
 
-            @if (grupos.PuedeCerrar)
+                @if (suizo.PuedeAcortar)
+                {
+                    <form asp-controller="Suizo" asp-action="Acortar" asp-route-codigoTorneo="@t.Codigo" method="post"
+                          onsubmit="return confirm('¿Terminar el torneo con las rondas ya jugadas?');">
+                        <button type="submit" class="btn btn-warning">Terminar con las rondas jugadas</button>
+                    </form>
+                }
+
+                @if (suizo.PuedeDeshacer)
+                {
+                    <form asp-controller="Suizo" asp-action="Deshacer" asp-route-codigoTorneo="@t.Codigo" method="post"
+                          onsubmit="return confirm('¿Deshacer la última ronda? Se borrarán sus partidos, fechas y árbitros.');">
+                        <button type="submit" class="btn btn-outline-danger">Deshacer la última ronda</button>
+                    </form>
+                }
+            </div>
+
+            @if (!suizo.PuedeDeshacer && suizo.MotivoNoDeshacer is not null && suizo.RondasGeneradas > 1)
             {
-                <a asp-controller="Grupos" asp-action="Cierre" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Cerrar fase de grupos</a>
+                <p class="text-muted small mt-2 mb-0">@suizo.MotivoNoDeshacer</p>
+            }
+        </section>
+    }
+
+    @* Paso 7: cierre y reapertura. "Cierre" solo se llena para el organizador de una Liga o un Sistema Suizo. *@
+    @if (Model.Cierre is { } cierre && ReglasPosiciones.EstadisticasDisponibles(t.Estado))
+    {
+        <section class="fp-panel mb-3">
+            <h2 class="fp-section-title">Cierre del torneo</h2>
+
+            @if (cierre.PuedeReabrir)
+            {
+                <p class="text-muted">Para corregir un resultado, reabre el torneo y después el partido. El campeón deja de mostrarse hasta que vuelvas a finalizarlo.</p>
+
+                <form asp-controller="Cierre" asp-action="Reabrir" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Reabrir el torneo?');">
+                    <button type="submit" class="btn btn-warning">Reabrir torneo</button>
+                </form>
             }
             else
             {
-                <button type="button" class="btn btn-primary" disabled>Cerrar fase de grupos</button>
+                <p class="text-muted">@(cierre.MotivoNoCerrar ?? "Todos los partidos están finalizados. Revisa los resultados antes de cerrar.")</p>
+
+                <form asp-controller="Cierre" asp-action="Cerrar" asp-route-codigoTorneo="@t.Codigo" method="post" onsubmit="return confirm('¿Finalizar el torneo? El campeón será el primero de la tabla.');">
+                    <button type="submit" class="btn btn-primary" disabled="@(!cierre.PuedeCerrar)">Finalizar torneo</button>
+                </form>
             }
-        }
+        </section>
+    }
+
+    @* Entrega D: cerrar y reabrir la fase de grupos. "FaseGrupos" solo se llena para el organizador. *@
+    @if (Model.FaseGrupos is { } grupos && t.Estado == EstadoTorneo.EnCurso)
+    {
+        <section class="fp-panel mb-3">
+            <h2 class="fp-section-title">Fase de grupos</h2>
+
+            @if (grupos.Cerrada)
+            {
+                <p class="text-muted">
+                    @(grupos.PuedeReabrir
+                        ? "La fase de grupos está cerrada y la eliminatoria todavía no empezó. Si necesitas corregir un resultado, puedes reabrirla: se borrará la llave, con sus fechas y árbitros."
+                        : grupos.MotivoNoReabrir)
+                </p>
+
+                <form asp-controller="Grupos" asp-action="Reabrir" asp-route-codigoTorneo="@t.Codigo" method="post"
+                      onsubmit="return confirm('¿Reabrir la fase de grupos? Se borrará la eliminatoria con sus fechas y árbitros.');">
+                    <button type="submit" class="btn btn-warning" disabled="@(!grupos.PuedeReabrir)">Reabrir fase de grupos</button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted">@(grupos.MotivoNoCerrar ?? "Todos los partidos de grupos están finalizados. Revisa los clasificados y los cruces antes de cerrar.")</p>
+
+                @if (grupos.PuedeCerrar)
+                {
+                    <a asp-controller="Grupos" asp-action="Cierre" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary">Cerrar fase de grupos</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-primary" disabled>Cerrar fase de grupos</button>
+                }
+            }
+        </section>
+    }
+
+    <section class="fp-panel">
+        <h2 class="fp-section-title">Información</h2>
+        <dl class="fp-facts">
+            <div class="fp-fact">
+                <dt>Descripción</dt>
+                <dd>@(string.IsNullOrWhiteSpace(t.Descripcion) ? "—" : t.Descripcion)</dd>
+            </div>
+            <div class="fp-fact">
+                <dt>Organizador</dt>
+                @* Solo el nombre de usuario: nunca el correo ni el hash *@
+                <dd>@t.Organizador?.NombreUsuario</dd>
+            </div>
+            <div class="fp-fact">
+                <dt>Inscripción</dt>
+                <dd>@Html.DisplayFor(m => m.Torneo.ModoInscripcion)</dd>
+            </div>
+            <div class="fp-fact">
+                <dt>Máximo de equipos</dt>
+                <dd>@(t.MaxEquipos?.ToString() ?? "Sin límite")</dd>
+            </div>
+            <div class="fp-fact">
+                <dt>Puntos</dt>
+                <dd class="fp-num">Victoria @t.PuntosVictoria · Empate @t.PuntosEmpate · Derrota @t.PuntosDerrota</dd>
+            </div>
+            <div class="fp-fact">
+                <dt>Fechas</dt>
+                <dd class="fp-num">@(t.FechaInicio?.ToString("dd/MM/yyyy") ?? "—") &rarr; @(t.FechaFin?.ToString("dd/MM/yyyy") ?? "—")</dd>
+            </div>
+        </dl>
     </section>
 }
 
-<section class="fp-panel">
-    <h2 class="fp-section-title">Información</h2>
-    <dl class="fp-facts">
-        <div class="fp-fact">
-            <dt>Descripción</dt>
-            <dd>@(string.IsNullOrWhiteSpace(t.Descripcion) ? "—" : t.Descripcion)</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Organizador</dt>
-            @* Solo el nombre de usuario: nunca el correo ni el hash *@
-            <dd>@t.Organizador?.NombreUsuario</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Inscripción</dt>
-            <dd>@Html.DisplayFor(m => m.Torneo.ModoInscripcion)</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Máximo de equipos</dt>
-            <dd>@(t.MaxEquipos?.ToString() ?? "Sin límite")</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Puntos</dt>
-            <dd class="fp-num">Victoria @t.PuntosVictoria · Empate @t.PuntosEmpate · Derrota @t.PuntosDerrota</dd>
-        </div>
-        <div class="fp-fact">
-            <dt>Fechas</dt>
-            <dd class="fp-num">@(t.FechaInicio?.ToString("dd/MM/yyyy") ?? "—") &rarr; @(t.FechaFin?.ToString("dd/MM/yyyy") ?? "—")</dd>
-        </div>
-    </dl>
-</section>
+@* ---------- Sección EQUIPOS ---------- *@
+@if (verEquipos)
+{
+    <section class="fp-block">
+        <div class="fp-block__head">
+            <h2>Equipos <span class="fp-count fp-count--plain">@Model.Equipos.Count</span></h2>
 
-<section class="fp-block">
-    <div class="fp-block__head">
-        <h2>Equipos <span class="fp-count fp-count--plain">@Model.Equipos.Count</span></h2>
+            @if (Model.PuedeInscribir)
+            {
+                <a asp-controller="Equipos" asp-action="Create" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary btn-sm">Inscribir equipo</a>
+            }
+        </div>
 
-        @if (Model.PuedeInscribir)
+        @if (User.Identity?.IsAuthenticated != true && t.Estado == EstadoTorneo.Inscripcion && t.ModoInscripcion != ModoInscripcion.Cerrada)
         {
-            <a asp-controller="Equipos" asp-action="Create" asp-route-codigoTorneo="@t.Codigo" class="btn btn-primary btn-sm">Inscribir equipo</a>
+            <div class="alert alert-info">
+                <a asp-controller="Cuenta" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Inicia sesión</a>
+                para inscribir tu equipo.
+            </div>
         }
-    </div>
 
-    @if (User.Identity?.IsAuthenticated != true && t.Estado == EstadoTorneo.Inscripcion && t.ModoInscripcion != ModoInscripcion.Cerrada)
-    {
-        <div class="alert alert-info">
-            <a asp-controller="Cuenta" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Inicia sesión</a>
-            para inscribir tu equipo.
-        </div>
-    }
-
-    @if (Model.Equipos.Count == 0)
-    {
-        <div class="fp-empty">
-            <div class="fp-empty__ball" aria-hidden="true"></div>
-            <p class="mb-0">Todavía no hay equipos inscritos.</p>
-        </div>
-    }
-    else
-    {
-        <div class="fp-table-wrap">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th style="width: 56px;"></th>
-                        <th>Equipo</th>
-                        <th>Ciudad</th>
-                        <th>Inscripción</th>
-                        <th class="text-end">Jugadores</th>
-                        <th>Responsable</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var e in Model.Equipos)
-                    {
+        @if (Model.Equipos.Count == 0)
+        {
+            <div class="fp-empty">
+                <div class="fp-empty__ball" aria-hidden="true"></div>
+                <p class="mb-0">Todavía no hay equipos inscritos.</p>
+            </div>
+        }
+        else
+        {
+            @* Escritorio y tableta: tabla. *@
+            <div class="fp-table-wrap d-none d-md-block">
+                <table class="table table-hover align-middle">
+                    <thead>
                         <tr>
-                            <td><partial name="_Escudo" model="@(new EscudoModelo(e.Nombre, e.LogoEscudo, "sm", Decorativo: false))" /></td>
-                            <td><a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@e.IdEquipo">@e.Nombre</a></td>
-                            <td>@(string.IsNullOrWhiteSpace(e.Ciudad) ? "—" : e.Ciudad)</td>
-                            <td><partial name="_InscripcionBadge" model="e.EstadoInscripcion" /></td>
-                            <td class="text-end fp-num">@e.Jugadores.Count</td>
-                            <td>@e.Responsable?.NombreUsuario</td>
+                            <th>Equipo</th>
+                            <th>Ciudad</th>
+                            <th>Inscripción</th>
+                            <th class="text-end">Jugadores</th>
+                            <th>Responsable</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-</section>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Equipos)
+                        {
+                            <tr>
+                                <td>
+                                    <partial name="_FilaEquipo" model="@(new FilaEquipoModelo(e.Nombre, e.LogoEscudo, Url.Action("Details", "Equipos", new { codigoTorneo = t.Codigo, idEquipo = e.IdEquipo }), null, "sm"))" />
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(e.Ciudad) ? "—" : e.Ciudad)</td>
+                                <td><partial name="_InscripcionBadge" model="e.EstadoInscripcion" /></td>
+                                <td class="text-end fp-num">@e.Jugadores.Count</td>
+                                <td>@e.Responsable?.NombreUsuario</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @* Móvil: una tarjeta por equipo (la tabla de 5 columnas no cabe en 320 px) *@
+            <ul class="fp-lista-equipos d-md-none">
+                @foreach (var e in Model.Equipos)
+                {
+                    <li class="fp-lista-equipos__item">
+                        <partial name="_FilaEquipo" model="@(new FilaEquipoModelo(e.Nombre, e.LogoEscudo, Url.Action("Details", "Equipos", new { codigoTorneo = t.Codigo, idEquipo = e.IdEquipo }),
+                            (string.IsNullOrWhiteSpace(e.Ciudad) ? "Sin ciudad" : e.Ciudad) + " · " + e.Jugadores.Count + (e.Jugadores.Count == 1 ? " jugador" : " jugadores"), "md"))" />
+                        <partial name="_InscripcionBadge" model="e.EstadoInscripcion" />
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}

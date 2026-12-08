@@ -1,6 +1,15 @@
 @using System.Globalization
 @using FairPlay.Models.Enums
 @model FairPlay.ViewModels.GestionCalendarioViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Torneo, PanelTorneo.Calendario, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Torneo))" />
+}
 @{
     var t = Model.Torneo;
     ViewData["Title"] = "Calendario - " + t.Nombre;
@@ -12,13 +21,10 @@
     bool conGrupos = t.Formato == FormatoTorneo.GruposCopa;
 }
 
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
-
 <div class="fp-page-head">
     <div>
         <div class="fp-eyebrow">Organizador</div>
         <h1>Gestionar calendario</h1>
-        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
     </div>
 
     <div class="fp-actions">

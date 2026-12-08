@@ -1,6 +1,15 @@
 @using System.Globalization
 @using FairPlay.Services
 @model FairPlay.ViewModels.CierreGruposViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Torneo, PanelTorneo.General, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Torneo))" />
+}
 @{
     var t = Model.Torneo;
     ViewData["Title"] = "Cerrar fase de grupos - " + t.Nombre;
@@ -13,13 +22,10 @@
     bool hayCruceDelMismoGrupo = Model.Cruces.Any(c => c.EquipoB is not null && c.EquipoA.IdGrupo == c.EquipoB.IdGrupo);
 }
 
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
-
 <div class="fp-page-head">
     <div>
         <div class="fp-eyebrow">Organizador</div>
         <h1>Cerrar fase de grupos</h1>
-        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
     </div>
     <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tablas</a>
 </div>

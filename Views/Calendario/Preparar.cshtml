@@ -1,6 +1,15 @@
 @using FairPlay.Models.Enums
 @using FairPlay.Services
 @model FairPlay.ViewModels.PreparacionCalendarioViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Torneo, PanelTorneo.Calendario, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Torneo))" />
+}
 @{
     var t = Model.Torneo;
     var regenerar = Model.EsRegeneracion;
@@ -21,8 +30,6 @@
         : "Se iniciará el torneo y se cerrarán las inscripciones. ¿Continuar?";
     var textoAccion = regenerar ? "Regenerar calendario" : esSuizo ? "Iniciar torneo y generar la ronda 1" : "Iniciar torneo y generar calendario";
 }
-
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
 
 <div class="fp-page-head">
     <div>

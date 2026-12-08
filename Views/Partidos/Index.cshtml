@@ -1,17 +1,23 @@
 @using FairPlay.Services
 @model FairPlay.ViewModels.PartidosTorneoViewModel
+
+@* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
+@{
+    Layout = "_LayoutShell";
+    ViewData["Panel"] = PanelTorneo.Construir(Url, Model.Torneo, PanelTorneo.Partidos, User);
+}
+@section Cabecera {
+    <partial name="_CabeceraTorneo" model="@(new FairPlay.ViewModels.CabeceraTorneoModelo(Model.Torneo))" />
+}
 @{
     var t = Model.Torneo;
     ViewData["Title"] = "Partidos - " + t.Nombre;
 }
 
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@t.Codigo" class="fp-back">&larr; @t.Nombre</a>
-
 <div class="fp-page-head">
     <div>
         <div class="fp-eyebrow">Calendario</div>
         <h1>Partidos</h1>
-        <div class="fp-code-chip mt-2">@t.Nombre · <code>@t.Codigo</code></div>
     </div>
 </div>
 
