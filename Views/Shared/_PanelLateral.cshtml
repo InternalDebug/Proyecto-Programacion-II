@@ -1,0 +1,22 @@
+@* Barra lateral de navegación (ventanas Torneo y Partido). Recibe un PanelLateralViewModel.
+   - Escritorio: columna fija a la izquierda (sticky).
+   - Móvil: pestañas con desplazamiento horizontal.
+   El elemento activo lleva aria-current="page". Normalmente no se llama directo: lo dibuja _LayoutShell. *@
+@model FairPlay.ViewModels.PanelLateralViewModel
+<aside class="fp-sidenav" aria-label="@Model.Etiqueta">
+    <ul class="fp-sidenav__list">
+        @foreach (var el in Model.Elementos.Where(e => e.Visible))
+        {
+            <li>
+                <a class="fp-sidenav__link @(el.Activo ? "is-active" : string.Empty)" href="@el.Url" aria-current="@(el.Activo ? "page" : null)">
+                    @Html.Icono(el.Icono)
+                    <span class="fp-sidenav__text">@el.Texto</span>
+                    @if (!string.IsNullOrEmpty(el.Insignia))
+                    {
+                        <span class="fp-count fp-count--plain">@el.Insignia</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</aside>

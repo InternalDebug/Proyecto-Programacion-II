@@ -1,0 +1,39 @@
+@* Layout ANIDADO: _Layout (barra superior, mensajes, footer) + barra lateral a la izquierda.
+   Cómo se usa en una vista (ventana Torneo o Partido):
+
+       @{
+           Layout = "_LayoutShell";
+           ViewData["Panel"] = new FairPlay.ViewModels.PanelLateralViewModel
+           {
+               Etiqueta = "Secciones del torneo",
+               Elementos = new[]
+               {
+                   new FairPlay.ViewModels.ElementoPanel("General", "general", Url.Action(...)!, Activo: true),
+                   ...
+               }
+           };
+       }
+       @section Cabecera { ...nombre del torneo, insignias, acciones... }    (opcional)
+       ...contenido de la sección...
+
+   Cabecera se dibuja encima del contenido y se mantiene igual en todas las secciones. *@
+@{
+    Layout = "_Layout";
+    var panel = ViewData["Panel"] as FairPlay.ViewModels.PanelLateralViewModel;
+}
+
+@* Los scripts de la vista se reenvían al _Layout padre (si no, RenderSection del padre fallaría) *@
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
+
+<div class="fp-shell">
+    @if (panel is not null)
+    {
+        <partial name="_PanelLateral" model="panel" />
+    }
+    <div class="fp-shell__main">
+        @await RenderSectionAsync("Cabecera", required: false)
+        @RenderBody()
+    </div>
+</div>

@@ -1,0 +1,60 @@
+@* Tarjeta de un partido: equipos con escudo, marcador, estado y fecha. Recibe un TarjetaPartidoModelo
+   (se arma con TarjetaPartidoModelo.De(partido, url, etiqueta)). Si trae Url, toda la tarjeta es clicable.
+   Se usa en listas de partidos (más legible que una tabla en pantallas pequeñas). *@
+@model FairPlay.ViewModels.TarjetaPartidoModelo
+@{
+    var m = Model;
+    var conEnlace = !string.IsNullOrEmpty(m.Url);
+    var nombreVisitante = m.Visitante?.Nombre ?? "descanso";
+}
+<article class="fp-tarjeta-partido @(conEnlace ? "fp-tarjeta-partido--enlace" : string.Empty)">
+    <div class="fp-tarjeta-partido__top">
+        <span class="fp-tarjeta-partido__etiqueta">@m.Etiqueta</span>
+        @if (m.Visitante is not null)
+        {
+            <partial name="_EstadoPartidoBadge" model="m.Estado" />
+        }
+    </div>
+
+    <div class="fp-tarjeta-partido__cruce">
+        <div class="fp-tarjeta-partido__equipo fp-tarjeta-partido__equipo--local">
+            <span class="fp-tarjeta-partido__nombre">@m.Local.Nombre</span>
+            <partial name="_Escudo" model="@(new EscudoModelo(m.Local.Nombre, m.Local.Logo, "md"))" />
+        </div>
+
+        <div class="fp-tarjeta-partido__marcador">
+            <strong>@m.Marcador</strong>
+            @if (!string.IsNullOrEmpty(m.Penales))
+            {
+                <small>@m.Penales</small>
+            }
+        </div>
+
+        <div class="fp-tarjeta-partido__equipo fp-tarjeta-partido__equipo--visitante">
+            @if (m.Visitante is not null)
+            {
+                <partial name="_Escudo" model="@(new EscudoModelo(m.Visitante.Nombre, m.Visitante.Logo, "md"))" />
+                <span class="fp-tarjeta-partido__nombre">@m.Visitante.Nombre</span>
+            }
+            else
+            {
+                <span class="fp-tarjeta-partido__nombre text-muted">—</span>
+            }
+        </div>
+    </div>
+
+    <div class="fp-tarjeta-partido__pie">
+        <span class="fp-tarjeta-partido__fecha">
+            @Html.Icono("calendario")
+            <span>@m.FechaTexto</span>
+        </span>
+        @if (conEnlace)
+        {
+            @* stretched-link: el enlace cubre toda la tarjeta; el texto "Ver partido" es su nombre accesible *@
+            <a class="fp-tarjeta-partido__ver stretched-link" href="@m.Url">
+                <span>Ver partido</span><span class="visually-hidden"> @m.Local.Nombre contra @nombreVisitante</span>
+                @Html.Icono("flecha")
+            </a>
+        }
+    </div>
+</article>

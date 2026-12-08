@@ -1,0 +1,20 @@
+@* Fila de equipo: escudo + nombre (con enlace opcional) + detalle opcional. Recibe un FilaEquipoModelo.
+   Uso:  <partial name="_FilaEquipo" model="@(new FairPlay.ViewModels.FilaEquipoModelo(e.Nombre, e.LogoEscudo, urlDetalle))" /> *@
+@model FairPlay.ViewModels.FilaEquipoModelo
+<div class="fp-fila-equipo">
+    <partial name="_Escudo" model="@(new EscudoModelo(Model.Nombre, Model.Logo, Model.Tamano))" />
+    <div class="fp-fila-equipo__texto">
+        @if (!string.IsNullOrEmpty(Model.Url))
+        {
+            <a class="fp-fila-equipo__nombre" href="@Model.Url">@Model.Nombre</a>
+        }
+        else
+        {
+            <span class="fp-fila-equipo__nombre">@Model.Nombre</span>
+        }
+        @if (!string.IsNullOrEmpty(Model.Detalle))
+        {
+            <div class="fp-fila-equipo__detalle">@Model.Detalle</div>
+        }
+    </div>
+</div>

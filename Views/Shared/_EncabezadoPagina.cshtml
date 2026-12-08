@@ -1,0 +1,21 @@
+@* Encabezado estándar de una página: enlace "volver", etiqueta pequeña, título (h1) y subtítulo.
+   Recibe un EncabezadoPaginaModelo. Si la página necesita botones o insignias a la derecha,
+   se escriben justo después de este parcial en un <div class="fp-actions">. *@
+@model FairPlay.ViewModels.EncabezadoPaginaModelo
+@if (!string.IsNullOrEmpty(Model.VolverTexto) && !string.IsNullOrEmpty(Model.VolverUrl))
+{
+    <a href="@Model.VolverUrl" class="fp-back">&larr; @Model.VolverTexto</a>
+}
+<div class="fp-page-head">
+    <div>
+        @if (!string.IsNullOrEmpty(Model.Etiqueta))
+        {
+            <div class="fp-eyebrow">@Model.Etiqueta</div>
+        }
+        <h1>@Model.Titulo</h1>
+        @if (!string.IsNullOrEmpty(Model.Subtitulo))
+        {
+            <p class="fp-page-head__sub">@Model.Subtitulo</p>
+        }
+    </div>
+</div>

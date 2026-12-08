@@ -50,7 +50,7 @@ else
                         <td class="fp-num">@fila.Posicion</td>
                         <td class="fw-semibold">@fila.NombreJugador</td>
                         <td>
-                            <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                            <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
                             @fila.NombreEquipo
                         </td>
                         <td class="text-end fp-num fw-bold">@fila.Goles</td>

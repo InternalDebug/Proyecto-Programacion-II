@@ -8,7 +8,7 @@
   --fp-bg: #f6f7f4;
   --fp-surface: #ffffff;
   --fp-ink: #0f1a14;
-  --fp-muted: #6b756f;
+  --fp-muted: #5d6863;   /* un poco más oscuro: contraste AA sobre el fondo claro */
   --fp-line: #e3e7e1;
   --fp-line-strong: #cfd6cd;
   --fp-pitch: #15803d;
@@ -20,6 +20,7 @@
   --fp-red-soft: #fcebeb;
   --fp-radius: 14px;
   --fp-radius-sm: 10px;
+  --fp-nav-h: 57px;   /* altura aproximada de la barra superior (la usa la barra lateral al pegarse arriba) */
 
   /* Variables de Bootstrap */
   --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -56,12 +57,14 @@ html {
   position: relative;
   min-height: 100%;
 }
-@media (min-width: 768px) { html { font-size: 16px; } }
+@media (min-width: 768px) { html { font-size: 16px; } :root { --fp-nav-h: 52px; } }
 
 body {
   background: var(--fp-bg);
   color: var(--fp-ink);
-  margin-bottom: 72px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.005em;
 }
@@ -467,15 +470,7 @@ main.container-main { padding-top: 2.5rem; }
   font-size: 1.6rem; font-weight: 800; text-transform: uppercase;
 }
 
-/* ---------- Pie ---------- */
-.fp-footer {
-  position: absolute; bottom: 0; width: 100%;
-  border-top: 1px solid var(--fp-line);
-  font-size: .85rem; color: var(--fp-muted);
-  line-height: 56px;
-}
-.fp-footer a { color: var(--fp-muted); }
-.fp-footer a:hover { color: var(--fp-ink); }
+/* ---------- Pie ---------- (el pie oscuro está al final de este archivo, sección "Bloque 1") */
 
 
 /* ==========================================================================
@@ -719,3 +714,243 @@ details.fp-details ul { margin-top: .5rem; font-size: .88rem; }
 
 /* Barra de navegación: contadores dentro de los enlaces */
 .fp-nav .nav-link .fp-count { margin-left: .25rem; }
+
+
+/* ==========================================================================
+   Bloque 1 · Base común del rediseño
+   Piezas reutilizables: estructura de página, accesibilidad, iconos, escudos,
+   barra lateral (shell), tarjeta de partido, fila de equipo y pie oscuro.
+   ========================================================================== */
+
+/* ---------- Estructura: la barra superior se pega arriba y el contenido ocupa el espacio libre ---------- */
+body > header { position: sticky; top: 0; z-index: 100; }
+body > .container { flex: 1 0 auto; }
+
+/* ---------- Accesibilidad ---------- */
+/* Enlace "Saltar al contenido": invisible hasta que recibe el foco con el teclado */
+.fp-skip {
+  position: absolute; left: .75rem; top: -4rem; z-index: 200;
+  background: var(--fp-ink); color: var(--fp-bg);
+  padding: .55rem 1rem; border-radius: var(--fp-radius-sm); font-weight: 600;
+}
+.fp-skip:focus { top: .75rem; color: var(--fp-bg); text-decoration: none; }
+
+/* Foco visible en enlaces y controles que no son botones ni campos */
+a:focus-visible,
+.nav-link:focus-visible,
+.dropdown-item:focus-visible,
+.navbar-toggler:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--fp-pitch);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Quien pide menos movimiento en su sistema no ve animaciones ni transiciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Utilidades ---------- */
+.fp-scroll-x { max-width: 100%; overflow-x: auto; }   /* desplazamiento horizontal controlado (tablas, llaves) */
+.fp-page-head__sub { color: var(--fp-muted); margin: .4rem 0 0; max-width: 60ch; }
+
+/* ---------- Iconos (SVG en línea, ver Helpers/IconosExtensions.cs) ---------- */
+.fp-icon { width: 1.15em; height: 1.15em; flex-shrink: 0; vertical-align: -0.2em; }
+.fp-icon--lg { width: 1.5rem; height: 1.5rem; }
+
+/* ---------- Escudo por defecto: iniciales sobre un color estable ---------- */
+.fp-escudo {
+  --esc-s: 40px;
+  --h: 152;
+  width: var(--esc-s); height: var(--esc-s);
+  flex-shrink: 0;
+  display: inline-grid; place-items: center;
+  border-radius: calc(var(--esc-s) * .26);
+  border: 1px solid var(--fp-line);
+  background: var(--fp-surface);
+  overflow: hidden;
+  font-weight: 700; letter-spacing: .02em; line-height: 1;
+  font-size: calc(var(--esc-s) * .36);
+  vertical-align: middle;
+  user-select: none;
+}
+.fp-escudo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-escudo--sm { --esc-s: 32px; }
+.fp-escudo--md { --esc-s: 40px; }
+.fp-escudo--lg { --esc-s: 96px; }
+
+/* Con iniciales (sin imagen): fondo suave y letras oscuras del mismo tono. 12 tonos, uno por índice. */
+.fp-escudo[class*="fp-escudo--t"] {
+  background: hsl(var(--h) 45% 92%);
+  color: hsl(var(--h) 55% 24%);
+  border-color: hsl(var(--h) 35% 80%);
+}
+@media (prefers-color-scheme: dark) {
+  .fp-escudo[class*="fp-escudo--t"] {
+    background: hsl(var(--h) 28% 19%);
+    color: hsl(var(--h) 65% 84%);
+    border-color: hsl(var(--h) 24% 28%);
+  }
+}
+.fp-escudo--t0  { --h: 152; }
+.fp-escudo--t1  { --h: 174; }
+.fp-escudo--t2  { --h: 195; }
+.fp-escudo--t3  { --h: 214; }
+.fp-escudo--t4  { --h: 236; }
+.fp-escudo--t5  { --h: 262; }
+.fp-escudo--t6  { --h: 290; }
+.fp-escudo--t7  { --h: 322; }
+.fp-escudo--t8  { --h: 350; }
+.fp-escudo--t9  { --h: 16; }
+.fp-escudo--t10 { --h: 34; }
+.fp-escudo--t11 { --h: 48; }
+
+/* ---------- Shell: barra lateral + contenido (ventanas Torneo y Partido) ---------- */
+.fp-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.fp-shell__main { min-width: 0; }   /* sin esto, una tabla ancha estira toda la página */
+
+/* Móvil y tableta: pestañas con desplazamiento horizontal, pegadas bajo la barra superior */
+.fp-sidenav {
+  position: sticky; top: var(--fp-nav-h); z-index: 50;
+  background: var(--fp-bg);
+  border-bottom: 1px solid var(--fp-line);
+  margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5);
+  padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5);
+}
+.fp-sidenav__list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; gap: .25rem;
+  overflow-x: auto; scrollbar-width: thin;
+}
+.fp-sidenav__link {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .85rem .9rem;
+  white-space: nowrap;
+  color: var(--fp-muted); font-weight: 600; font-size: .93rem;
+  border-bottom: 2px solid transparent;
+}
+.fp-sidenav__link:hover { color: var(--fp-ink); text-decoration: none; }
+.fp-sidenav__link.is-active { color: var(--fp-ink); border-bottom-color: var(--fp-pitch); }
+.fp-sidenav__link .fp-count { margin-left: .15rem; }
+
+/* Escritorio: columna fija a la izquierda */
+@media (min-width: 992px) {
+  .fp-shell { grid-template-columns: 220px minmax(0, 1fr); gap: 2.25rem; }
+  .fp-sidenav {
+    top: calc(var(--fp-nav-h) + 1.5rem);
+    background: none; border-bottom: 0;
+    margin-inline: 0; padding-inline: 0;
+  }
+  .fp-sidenav__list { flex-direction: column; overflow: visible; gap: .15rem; }
+  .fp-sidenav__link {
+    padding: .6rem .85rem;
+    border-bottom: 0;
+    border-radius: var(--fp-radius-sm);
+  }
+  .fp-sidenav__link:hover { background: var(--fp-surface); }
+  /* Activo: fondo suave + barra a la izquierda + texto más grueso (no depende solo del color) */
+  .fp-sidenav__link.is-active {
+    background: var(--fp-pitch-soft);
+    color: var(--fp-pitch-dark);
+    box-shadow: inset 3px 0 0 var(--fp-pitch);
+    font-weight: 700;
+  }
+}
+
+/* ---------- Tarjeta de partido (_TarjetaPartido) ---------- */
+.fp-tarjeta-partido {
+  position: relative;   /* el enlace "Ver partido" (stretched-link) cubre toda la tarjeta */
+  display: grid; gap: .9rem;
+  background: var(--fp-surface);
+  border: 1px solid var(--fp-line);
+  border-radius: var(--fp-radius);
+  padding: 1rem 1.25rem;
+  transition: border-color .15s, box-shadow .15s;
+}
+.fp-tarjeta-partido--enlace:hover { border-color: var(--fp-line-strong); box-shadow: 0 6px 20px rgba(15, 26, 20, .06); }
+.fp-tarjeta-partido:focus-within { outline: 2px solid var(--fp-pitch); outline-offset: 2px; }
+.fp-tarjeta-partido__top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 1.5rem; }
+.fp-tarjeta-partido__etiqueta { color: var(--fp-muted); font-size: .82rem; font-weight: 600; }
+.fp-tarjeta-partido__cruce { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; }
+.fp-tarjeta-partido__equipo { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.fp-tarjeta-partido__equipo--local { justify-content: flex-end; text-align: right; }
+.fp-tarjeta-partido__nombre { font-weight: 600; overflow-wrap: anywhere; }
+.fp-tarjeta-partido__marcador { text-align: center; min-width: 4.5rem; }
+.fp-tarjeta-partido__marcador strong { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.fp-tarjeta-partido__marcador small { display: block; color: var(--fp-muted); font-size: .75rem; }
+.fp-tarjeta-partido__pie {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+  border-top: 1px solid var(--fp-line); padding-top: .75rem;
+  font-size: .85rem; color: var(--fp-muted);
+}
+.fp-tarjeta-partido__fecha { display: inline-flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
+.fp-tarjeta-partido__ver { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--fp-pitch-dark); }
+.fp-tarjeta-partido__ver:hover { text-decoration: none; }
+.fp-tarjeta-partido__ver::after { border-radius: var(--fp-radius); }   /* el área clicable respeta la esquina redondeada */
+
+/* En pantallas angostas los equipos se apilan: escudo + nombre, uno debajo del otro */
+@media (max-width: 575.98px) {
+  .fp-tarjeta-partido__cruce { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+  .fp-tarjeta-partido__equipo--local { flex-direction: row-reverse; justify-content: flex-end; text-align: left; }
+  .fp-tarjeta-partido__marcador { text-align: left; padding-left: 3.1rem;   /* alinea el marcador con los nombres (ancho del escudo + espacio) */ }
+  .fp-tarjeta-partido__marcador strong { display: inline; font-size: 1.15rem; }
+  .fp-tarjeta-partido__marcador small { display: inline; margin-left: .5rem; }
+}
+
+/* ---------- Fila de equipo (_FilaEquipo) ---------- */
+.fp-fila-equipo { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.fp-fila-equipo__texto { min-width: 0; }
+.fp-fila-equipo__nombre { font-weight: 600; color: var(--fp-ink); overflow-wrap: anywhere; }
+a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
+.fp-fila-equipo__detalle { color: var(--fp-muted); font-size: .85rem; }
+
+/* ---------- Pie de página oscuro ---------- */
+/* Colores fijos a propósito: el pie es oscuro tanto en modo claro como en modo oscuro */
+.fp-footer {
+  --pie-fondo: #0a130e;
+  --pie-linea: #1b2b22;
+  --pie-titulo: #f1f6f2;
+  --pie-texto: #a9b8af;
+  --pie-tenue: #84948b;
+  margin-top: 4rem;
+  padding: 3rem 0 1.5rem;
+  background: var(--pie-fondo);
+  color: var(--pie-texto);
+  font-size: .92rem;
+  border-top: 1px solid var(--pie-linea);
+}
+.fp-footer__grid { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 576px) { .fp-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 992px) { .fp-footer__grid { grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 2.5rem; } }
+.fp-footer__marca { grid-column: 1 / -1; }
+@media (min-width: 992px) { .fp-footer__marca { grid-column: auto; } }
+.fp-footer__marca p { margin: .85rem 0 0; max-width: 38ch; color: var(--pie-tenue); line-height: 1.55; }
+.fp-footer__logo {
+  display: inline-flex; align-items: center; gap: .55rem;
+  font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em;
+  color: var(--pie-titulo);
+}
+.fp-footer__logo:hover { color: #fff; text-decoration: none; }
+.fp-footer__logo .fp-brand__mark { border-color: var(--pie-titulo); }
+.fp-footer__logo .fp-brand__mark::after { background: #3fb96a; }
+.fp-footer__titulo {
+  margin: 0 0 .85rem;
+  font-size: .9rem; font-weight: 700; letter-spacing: 0;
+  color: var(--pie-titulo);
+}
+.fp-footer ul { list-style: none; margin: 0; padding: 0; }
+.fp-footer li + li { margin-top: .55rem; }
+.fp-footer a { color: var(--pie-texto); }
+.fp-footer a:hover { color: #fff; text-decoration: underline; }
+.fp-footer a:focus-visible { outline-color: #5fd088; }
+.fp-footer__base {
+  margin-top: 2.5rem; padding-top: 1.25rem;
+  border-top: 1px solid var(--pie-linea);
+  color: var(--pie-tenue); font-size: .82rem;
+}

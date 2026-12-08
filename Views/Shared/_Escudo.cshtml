@@ -1,0 +1,28 @@
+@* Escudo de un equipo. Recibe un EscudoModelo (ver Helpers/EscudoVisual.cs).
+   - Con escudo subido: muestra la imagen.
+   - Sin escudo: muestra las iniciales sobre un color que sale del nombre (siempre el mismo para el mismo equipo).
+   Uso:  <partial name="_Escudo" model="@(new EscudoModelo(e.Nombre, e.LogoEscudo, "sm"))" />
+   Tamaños: "sm" (32 px), "md" (40 px, por defecto) y "lg" (96 px). *@
+@model EscudoModelo
+@{
+    var tamano = Model.Tamano switch
+    {
+        "sm" => "fp-escudo--sm",
+        "lg" => "fp-escudo--lg",
+        _ => "fp-escudo--md"
+    };
+    var etiqueta = "Escudo de " + Model.Nombre;
+}
+@if (!string.IsNullOrWhiteSpace(Model.Logo))
+{
+    @* alt vacío cuando el nombre del equipo ya está escrito al lado: evita que se lea dos veces *@
+    <span class="fp-escudo @tamano"><img src="@Url.UrlEscudo(Model.Logo)" alt="@(Model.Decorativo ? string.Empty : etiqueta)" loading="lazy" /></span>
+}
+else if (Model.Decorativo)
+{
+    <span class="fp-escudo @tamano @EscudoVisual.ClaseTono(Model.Nombre)" aria-hidden="true">@EscudoVisual.Iniciales(Model.Nombre)</span>
+}
+else
+{
+    <span class="fp-escudo @tamano @EscudoVisual.ClaseTono(Model.Nombre)" role="img" aria-label="@etiqueta">@EscudoVisual.Iniciales(Model.Nombre)</span>
+}

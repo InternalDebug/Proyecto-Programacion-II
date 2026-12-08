@@ -55,7 +55,7 @@
                     <tr>
                         <td class="fp-num fw-bold">@c.Siembra</td>
                         <td>
-                            <img src="@Url.UrlEscudo(c.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                            <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(c.NombreEquipo, c.LogoEscudo, "sm"))" /></span>
                             <span class="fw-semibold">@c.NombreEquipo</span>
                             @if (c.FueReubicado)
                             {

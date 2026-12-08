@@ -11,12 +11,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - FairPlay</title>
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/FairPlay.styles.css" asp-append-version="true" />
 </head>
 <body>
+    <a class="fp-skip" href="#contenido">Saltar al contenido</a>
     <header>
         <nav class="navbar navbar-expand-md fp-nav">
             <div class="container">
@@ -44,13 +44,10 @@
                             @* "Mis partidos": solo aparece si el usuario es árbitro designado en algún partido *@
                             @await Component.InvokeAsync("PartidosNav")
                         }
-                        else
-                        {
-                            @* Ayuda y Soporte es pública: quien no inició sesión la encuentra aquí *@
-                            <li class="nav-item">
-                                <a class="nav-link @Activo(controlador == "Home" && accion == "Ayuda")" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
-                            </li>
-                        }
+                        @* Ayuda y Soporte es pública y ahora se ve con o sin sesión *@
+                        <li class="nav-item">
+                            <a class="nav-link @Activo(controlador == "Home" && accion == "Ayuda")" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
+                        </li>
                     </ul>
 
                     @* Zona de cuenta: cambia según haya o no sesión iniciada *@
@@ -93,7 +90,7 @@
     </header>
 
     <div class="container">
-        <main role="main" class="container-main pb-3">
+        <main role="main" id="contenido" class="container-main pb-3">
             @* Mensaje temporal (TempData) que dejan los controladores, por ejemplo tras registrarse *@
             @if (TempData["Mensaje"] is string mensaje)
             {
@@ -119,13 +116,62 @@
         </main>
     </div>
 
+    @* Pie de página oscuro: solo enlaces a rutas que existen. El año se calcula en el servidor. *@
+    @{
+        var conSesion = User.Identity?.IsAuthenticated == true;
+    }
     <footer class="fp-footer">
-        <div class="container d-flex justify-content-between">
-            <span>&copy; 2026 · FairPlay</span>
-            <span class="d-flex gap-3">
-                <a asp-area="" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
-                <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a>
-            </span>
+        <div class="container">
+            <div class="fp-footer__grid">
+                <div class="fp-footer__marca">
+                    <a class="fp-footer__logo" asp-area="" asp-controller="Home" asp-action="Index">
+                        <span class="fp-brand__mark" aria-hidden="true"></span>FairPlay
+                    </a>
+                    <p>Una plataforma para organizar y gestionar torneos de fútbol, desde la configuración del campeonato hasta el seguimiento de sus resultados.</p>
+                </div>
+
+                <nav class="fp-footer__col" aria-label="Producto">
+                    <h2 class="fp-footer__titulo">Producto</h2>
+                    <ul>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index">Inicio</a></li>
+                        @if (conSesion)
+                        {
+                            <li><a asp-area="" asp-controller="Torneos" asp-action="Create">Crear torneo</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-area="" asp-controller="Cuenta" asp-action="Registro">Crear cuenta</a></li>
+                        }
+                        <li><a asp-area="" asp-controller="Torneos" asp-action="Buscar">Buscar torneo</a></li>
+                    </ul>
+                </nav>
+
+                <nav class="fp-footer__col" aria-label="Cuenta">
+                    <h2 class="fp-footer__titulo">Cuenta</h2>
+                    <ul>
+                        @if (conSesion)
+                        {
+                            <li><a asp-area="" asp-controller="Torneos" asp-action="Index">Mis torneos</a></li>
+                            <li><a asp-area="" asp-controller="Cuenta" asp-action="Perfil">Mi cuenta</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-area="" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a></li>
+                            <li><a asp-area="" asp-controller="Cuenta" asp-action="Registro">Registrarse</a></li>
+                        }
+                    </ul>
+                </nav>
+
+                <nav class="fp-footer__col" aria-label="Recursos">
+                    <h2 class="fp-footer__titulo">Recursos</h2>
+                    <ul>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Ayuda">Ayuda y Soporte</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacidad</a></li>
+                    </ul>
+                </nav>
+            </div>
+
+            <div class="fp-footer__base">&copy; @DateTime.Now.Year FairPlay. Todos los derechos reservados.</div>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

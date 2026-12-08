@@ -63,7 +63,7 @@
                     @foreach (var e in grupo)
                     {
                         <tr>
-                            <td><img src="@Url.UrlEscudo(e.LogoEscudo)" alt="Escudo de @e.Nombre" class="fp-crest" /></td>
+                            <td><partial name="_Escudo" model="@(new EscudoModelo(e.Nombre, e.LogoEscudo, "md", Decorativo: false))" /></td>
                             <td>
                                 <a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@torneo.Codigo" asp-route-idEquipo="@e.IdEquipo">@e.Nombre</a>
                                 <div class="text-muted small">@(string.IsNullOrWhiteSpace(e.Ciudad) ? "Sin ciudad" : e.Ciudad)</div>

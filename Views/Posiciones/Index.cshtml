@@ -77,7 +77,7 @@ else
                             <tr>
                                 <td class="fp-num">@fila.Posicion</td>
                                 <td class="text-nowrap">
-                                    <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                                    <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
                                     <a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@fila.IdEquipo">@fila.NombreEquipo</a>
                                     @* Solo las tablas de grupos marcan clasificación *@
                                     @if (fila.Clasificacion == SituacionClasificacion.Clasificado)

@@ -43,7 +43,7 @@ else
                     {
                         <tr>
                             <td>
-                                <img src="@Url.UrlEscudo(fila.LogoEscudo)" alt="" class="fp-crest fp-crest--sm me-2" />
+                                <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
                                 <span class="fw-semibold">@fila.NombreEquipo</span>
                             </td>
                             <td class="text-end fp-num">@fila.Amarillas</td>

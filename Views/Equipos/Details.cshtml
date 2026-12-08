@@ -16,7 +16,7 @@
 
 <section class="fp-hero-head">
     <div class="d-flex flex-wrap align-items-center gap-3">
-        <img src="@Url.UrlEscudo(equipo.LogoEscudo)" alt="Escudo de @equipo.Nombre" class="fp-crest fp-crest--lg" />
+        <partial name="_Escudo" model="@(new EscudoModelo(equipo.Nombre, equipo.LogoEscudo, "lg", Decorativo: false))" />
         <div>
             <div class="fp-eyebrow">Equipo</div>
             <h1 class="mb-1">@equipo.Nombre</h1>

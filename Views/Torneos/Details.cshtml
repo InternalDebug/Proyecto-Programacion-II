@@ -294,7 +294,7 @@ else
                     @foreach (var e in Model.Equipos)
                     {
                         <tr>
-                            <td><img src="@Url.UrlEscudo(e.LogoEscudo)" alt="Escudo de @e.Nombre" class="fp-crest fp-crest--sm" /></td>
+                            <td><partial name="_Escudo" model="@(new EscudoModelo(e.Nombre, e.LogoEscudo, "sm", Decorativo: false))" /></td>
                             <td><a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@e.IdEquipo">@e.Nombre</a></td>
                             <td>@(string.IsNullOrWhiteSpace(e.Ciudad) ? "—" : e.Ciudad)</td>
                             <td><partial name="_InscripcionBadge" model="e.EstadoInscripcion" /></td>
