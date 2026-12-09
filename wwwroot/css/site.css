@@ -1218,3 +1218,72 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
 
 /* Llenado automático de torneo: casilla y cantidad lado a lado */
 .fp-cantidad { width: 190px; max-width: 100%; }
+
+/* ==========================================================================
+   Bloque 9 · Revisión final (accesibilidad, tema oscuro y pantallas pequeñas)
+   ========================================================================== */
+
+/* Controles nativos (selector de fecha, flechas numéricas, barras de desplazamiento) siguen el tema del sistema */
+:root { color-scheme: light dark; }
+
+/* Corrección: el texto "Equipos" del llenado automático no se veía en tema oscuro */
+.input-group-text {
+  background-color: var(--fp-bg);
+  color: var(--fp-ink);
+  border: 1px solid var(--fp-line-strong);
+  border-radius: var(--fp-radius-sm);
+}
+.input-group > .form-control, .input-group > .input-group-text { border-radius: 0; }
+.input-group > :first-child { border-top-left-radius: var(--fp-radius-sm); border-bottom-left-radius: var(--fp-radius-sm); }
+.input-group > :last-child  { border-top-right-radius: var(--fp-radius-sm); border-bottom-right-radius: var(--fp-radius-sm); }
+
+/* Campos desactivados: se ven apagados, pero el texto sigue legible */
+.form-control:disabled, .form-select:disabled {
+  background-color: var(--fp-bg);
+  color: var(--fp-muted);
+  opacity: .75;
+  cursor: not-allowed;
+}
+.input-group:has(.form-control:disabled) .input-group-text { opacity: .75; }
+
+/* Menú de usuario con los colores del sitio (antes quedaba blanco en tema oscuro) */
+.dropdown-menu {
+  --bs-dropdown-bg: var(--fp-surface);
+  --bs-dropdown-color: var(--fp-ink);
+  --bs-dropdown-border-color: var(--fp-line);
+  --bs-dropdown-border-radius: var(--fp-radius-sm);
+  --bs-dropdown-link-color: var(--fp-ink);
+  --bs-dropdown-link-hover-bg: var(--fp-bg);
+  --bs-dropdown-link-hover-color: var(--fp-ink);
+  --bs-dropdown-link-active-bg: var(--fp-pitch-soft);
+  --bs-dropdown-link-active-color: var(--fp-pitch-dark);
+  --bs-dropdown-divider-bg: var(--fp-line);
+}
+
+/* Iconos oscuros de Bootstrap (menú móvil y cerrar alerta) se invierten en tema oscuro */
+@media (prefers-color-scheme: dark) {
+  .navbar-toggler-icon, .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
+}
+
+/* Destino del enlace "Saltar al contenido": recibe el foco sin dibujar un recuadro enorme */
+#contenido:focus { outline: none; }
+
+/* Textos largos (nombres de equipo, torneo o usuario) nunca ensanchan la página */
+h1, h2, h3, .fp-card, .fp-block, .fp-match__name { overflow-wrap: anywhere; }
+.fp-card, .fp-block { min-width: 0; }
+img, svg { max-width: 100%; }
+
+/* Pantallas táctiles: botones y enlaces de acción con área de toque de al menos 44 px */
+@media (pointer: coarse) {
+  .btn, .btn-sm { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .fp-icon-link, .fp-sidenav__link, .fp-subtabs__link, .dropdown-item { min-height: 44px; display: inline-flex; align-items: center; }
+  .form-check-input { width: 1.4em; height: 1.4em; }
+  .fp-opcion .form-check-input { margin-top: .15rem; }
+}
+
+/* Pantallas muy angostas (320 px): menos relleno para que quepa el contenido */
+@media (max-width: 359.98px) {
+  .fp-card { padding: 1.1rem; }
+  .fp-page-head h1 { font-size: 1.45rem; }
+  .fp-code-input { letter-spacing: .15em; font-size: 1.15rem !important; }
+}

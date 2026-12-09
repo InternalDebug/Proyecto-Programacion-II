@@ -4,6 +4,9 @@
     var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
 
     string Activo(bool condicion) => condicion ? "active" : string.Empty;
+
+    // Lectores de pantalla: el enlace de la página actual se anuncia como "página actual" (no solo se pinta distinto)
+    string? Actual(bool condicion) => condicion ? "page" : null;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -18,7 +21,7 @@
 <body>
     <a class="fp-skip" href="#contenido">Saltar al contenido</a>
     <header>
-        <nav class="navbar navbar-expand-md fp-nav">
+        <nav class="navbar navbar-expand-md fp-nav" aria-label="Principal">
             <div class="container">
                 <a class="navbar-brand fp-brand" asp-area="" asp-controller="Home" asp-action="Index">
                     <span class="fp-brand__mark" aria-hidden="true"></span>FairPlay
@@ -31,10 +34,10 @@
                 <div class="collapse navbar-collapse" id="navPrincipal">
                     <ul class="navbar-nav me-auto gap-md-1 mt-3 mt-md-0">
                         <li class="nav-item">
-                            <a class="nav-link @Activo(controlador == "Home" && accion == "Index")" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
+                            <a class="nav-link @Activo(controlador == "Home" && accion == "Index")" aria-current="@Actual(controlador == "Home" && accion == "Index")" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @Activo(controlador == "Torneos" && accion == "Buscar")" asp-controller="Torneos" asp-action="Buscar">Buscar torneo</a>
+                            <a class="nav-link @Activo(controlador == "Torneos" && accion == "Buscar")" aria-current="@Actual(controlador == "Torneos" && accion == "Buscar")" asp-controller="Torneos" asp-action="Buscar">Buscar torneo</a>
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
@@ -46,7 +49,7 @@
                         }
                         @* Ayuda y Soporte es pública y ahora se ve con o sin sesión *@
                         <li class="nav-item">
-                            <a class="nav-link @Activo(controlador == "Home" && accion == "Ayuda")" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
+                            <a class="nav-link @Activo(controlador == "Home" && accion == "Ayuda")" aria-current="@Actual(controlador == "Home" && accion == "Ayuda")" asp-controller="Home" asp-action="Ayuda">Ayuda</a>
                         </li>
                     </ul>
 
@@ -77,7 +80,7 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link @Activo(controlador == "Cuenta" && accion == "Login")" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
+                                <a class="nav-link @Activo(controlador == "Cuenta" && accion == "Login")" aria-current="@Actual(controlador == "Cuenta" && accion == "Login")" asp-controller="Cuenta" asp-action="Login">Iniciar sesión</a>
                             </li>
                             <li class="nav-item">
                                 <a class="btn btn-primary btn-sm" asp-controller="Cuenta" asp-action="Registro">Crear cuenta</a>
@@ -90,7 +93,7 @@
     </header>
 
     <div class="container">
-        <main role="main" id="contenido" class="container-main pb-3">
+        <main role="main" id="contenido" tabindex="-1" class="container-main pb-3">
             @* Mensaje temporal (TempData) que dejan los controladores, por ejemplo tras registrarse *@
             @if (TempData["Mensaje"] is string mensaje)
             {
