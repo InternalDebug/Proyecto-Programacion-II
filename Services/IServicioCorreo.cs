@@ -10,8 +10,11 @@ namespace FairPlay.Services;
 public interface IServicioCorreo
 {
     /// <summary>
-    /// Envía un correo de texto plano. Devuelve true si salió (o, en modo desarrollo, si se escribió en la consola)
-    /// y false si falló. Nunca lanza excepciones por fallos de envío: los registra y devuelve false.
+    /// Envía un correo. Siempre lleva una versión de texto plano (cuerpoTexto) y, si se indica, una versión con
+    /// diseño (cuerpoHtml). Con las dos, el correo viaja como "multipart/alternative": el programa de correo muestra
+    /// el HTML y, si no puede (o la persona lo desactivó), el texto plano.
+    /// Devuelve true si salió (o, en modo desarrollo, si se escribió en la consola) y false si falló.
+    /// Nunca lanza excepciones por fallos de envío: los registra y devuelve false.
     /// </summary>
-    Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto);
+    Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto, string? cuerpoHtml = null);
 }

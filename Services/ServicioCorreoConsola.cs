@@ -16,7 +16,8 @@ public class ServicioCorreoConsola : IServicioCorreo
         _logger = logger;
     }
 
-    public Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto)
+    // En consola solo se escribe la versión de texto plano (el HTML no se lee bien en una terminal).
+    public Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto, string? cuerpoHtml = null)
     {
         // Un solo argumento: así la plantilla del log no depende del orden ni de repetir nombres.
         var texto = string.Join(Environment.NewLine,

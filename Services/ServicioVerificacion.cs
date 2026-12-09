@@ -342,11 +342,11 @@ public class ServicioVerificacion : IServicioVerificacion
         Codigos.Add(fila);
         await _contexto.SaveChangesAsync();
 
-        var (asunto, cuerpo) = proposito == PropositoCodigo.VerificarCorreo
+        var (asunto, cuerpo, html) = proposito == PropositoCodigo.VerificarCorreo
             ? PlantillasCorreo.VerificarCorreo(usuario.NombreUsuario, codigo)
             : PlantillasCorreo.RecuperarPassword(usuario.NombreUsuario, codigo);
 
-        var enviado = await _correo.EnviarAsync(usuario.Email, asunto, cuerpo);
+        var enviado = await _correo.EnviarAsync(usuario.Email, asunto, cuerpo, html);
 
         if (!enviado)
         {

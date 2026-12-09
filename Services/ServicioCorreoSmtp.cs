@@ -32,7 +32,7 @@ public class ServicioCorreoSmtp : IServicioCorreo
         _logger = logger;
     }
 
-    public async Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto)
+    public async Task<bool> EnviarAsync(string destinatario, string asunto, string cuerpoTexto, string? cuerpoHtml = null)
     {
         try
         {
@@ -40,7 +40,14 @@ public class ServicioCorreoSmtp : IServicioCorreo
             mensaje.From.Add(new MailboxAddress(_opciones.NombreRemitente, _opciones.Usuario));
             mensaje.To.Add(MailboxAddress.Parse(destinatario));
             mensaje.Subject = asunto;
-            mensaje.Body = new TextPart("plain") { Text = cuerpoTexto };
+
+            // BodyBuilder arma el cuerpo: solo texto, o texto + HTML (multipart/alternative) si hay versión con diseño.
+            var cuerpo = new BodyBuilder { TextBody = cuerpoTexto };
+            if (!string.IsNullOrWhiteSpace(cuerpoHtml))
+            {
+                cuerpo.HtmlBody = cuerpoHtml;
+            }
+            mensaje.Body = cuerpo.ToMessageBody();
 
             using var cancelacion = new CancellationTokenSource(TiempoMaximoMs);
             using var cliente = new SmtpClient { Timeout = TiempoMaximoMs };
