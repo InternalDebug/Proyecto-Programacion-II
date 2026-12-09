@@ -27,24 +27,13 @@
         <h1>Gestionar calendario</h1>
     </div>
 
-    <div class="fp-actions">
-        <a asp-controller="Partidos" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver partidos</a>
-
-        @if (t.Formato == FormatoTorneo.Copa || conGrupos)
-        {
-            <a asp-controller="Eliminatoria" asp-action="Llave" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver llave</a>
-        }
-
-        @if (t.Formato == FormatoTorneo.Suizo)
-        {
-            <a asp-controller="Posiciones" asp-action="Index" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-secondary">Ver tabla</a>
-        }
-
-        @if (Model.PuedeRegenerar)
-        {
+    @* Partidos, llave y tabla ya están en la barra lateral: aquí solo queda la acción propia de esta pantalla *@
+    @if (Model.PuedeRegenerar)
+    {
+        <div class="fp-actions">
             <a asp-action="Preparar" asp-route-codigoTorneo="@t.Codigo" class="btn btn-outline-danger">Regenerar calendario</a>
-        }
-    </div>
+        </div>
+    }
 </div>
 
 @if (!Model.PuedeRegenerar && Model.MotivoNoRegenerar is not null)

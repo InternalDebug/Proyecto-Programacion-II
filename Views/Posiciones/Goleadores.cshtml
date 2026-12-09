@@ -1,4 +1,5 @@
 @using FairPlay.Services
+@using FairPlay.ViewModels
 @model FairPlay.ViewModels.GoleadoresViewModel
 
 @* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
@@ -38,7 +39,8 @@ else if (Model.Filas.Count == 0)
 }
 else
 {
-    <div class="fp-table-wrap">
+    @* Tabla apilada: en móvil cada fila pasa a ser una tarjeta (los data-label son los títulos que se ven ahí) *@
+    <div class="fp-table-wrap fp-tabla-apilada">
         <table class="table table-hover fp-table--sm align-middle">
             <thead>
                 <tr>
@@ -52,13 +54,12 @@ else
                 @foreach (var fila in Model.Filas)
                 {
                     <tr>
-                        <td class="fp-num">@fila.Posicion</td>
-                        <td class="fw-semibold">@fila.NombreJugador</td>
-                        <td>
-                            <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
-                            @fila.NombreEquipo
+                        <td data-label="Pos." class="fp-num"><span class="fp-pos @(fila.Posicion <= 3 ? $"fp-pos--{fila.Posicion}" : string.Empty)">@fila.Posicion</span></td>
+                        <td data-label="Jugador" class="fw-semibold">@fila.NombreJugador</td>
+                        <td data-label="Equipo">
+                            <partial name="_FilaEquipo" model="@(new FilaEquipoModelo(fila.NombreEquipo, fila.LogoEscudo, null, null, "sm"))" />
                         </td>
-                        <td class="text-end fp-num fw-bold">@fila.Goles</td>
+                        <td data-label="Goles" class="text-end fp-num fw-bold">@fila.Goles</td>
                     </tr>
                 }
             </tbody>

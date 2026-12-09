@@ -1,4 +1,5 @@
 @using FairPlay.Services
+@using FairPlay.ViewModels
 @model FairPlay.ViewModels.DisciplinaViewModel
 
 @* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
@@ -34,7 +35,7 @@ else
     <section class="fp-fixture">
         <h2 class="fp-fixture__title">Por equipo</h2>
 
-        <div class="fp-table-wrap">
+        <div class="fp-table-wrap fp-tabla-apilada">
             <table class="table table-hover fp-table--sm align-middle">
                 <thead>
                     <tr>
@@ -47,12 +48,11 @@ else
                     @foreach (var fila in Model.Equipos)
                     {
                         <tr>
-                            <td>
-                                <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
-                                <span class="fw-semibold">@fila.NombreEquipo</span>
+                            <td data-label="Equipo">
+                                <partial name="_FilaEquipo" model="@(new FilaEquipoModelo(fila.NombreEquipo, fila.LogoEscudo, null, null, "sm"))" />
                             </td>
-                            <td class="text-end fp-num">@fila.Amarillas</td>
-                            <td class="text-end fp-num">@fila.Rojas</td>
+                            <td data-label="Amarillas" class="text-end fp-num">@fila.Amarillas</td>
+                            <td data-label="Rojas" class="text-end fp-num">@fila.Rojas</td>
                         </tr>
                     }
                 </tbody>
@@ -69,7 +69,7 @@ else
         }
         else
         {
-            <div class="fp-table-wrap">
+            <div class="fp-table-wrap fp-tabla-apilada">
                 <table class="table table-hover fp-table--sm align-middle">
                     <thead>
                         <tr>
@@ -83,10 +83,10 @@ else
                         @foreach (var fila in Model.Jugadores)
                         {
                             <tr>
-                                <td class="fw-semibold">@fila.NombreJugador</td>
-                                <td>@fila.NombreEquipo</td>
-                                <td class="text-end fp-num">@fila.Amarillas</td>
-                                <td class="text-end fp-num">@fila.Rojas</td>
+                                <td data-label="Jugador" class="fw-semibold">@fila.NombreJugador</td>
+                                <td data-label="Equipo">@fila.NombreEquipo</td>
+                                <td data-label="Amarillas" class="text-end fp-num">@fila.Amarillas</td>
+                                <td data-label="Rojas" class="text-end fp-num">@fila.Rojas</td>
                             </tr>
                         }
                     </tbody>

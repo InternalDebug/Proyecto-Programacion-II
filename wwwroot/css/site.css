@@ -1063,3 +1063,73 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
   .fp-llave-scroll { --llave-ancho: 16rem; }
 }
 
+/* ==========================================================================
+   Bloque 6 · Estadísticas, calendario, suizo y cierre de grupos
+   ========================================================================== */
+
+/* Zonas de clasificación de la tabla de posiciones: barra a la izquierda de la fila.
+   Además de la barra, cada equipo lleva una insignia con texto (no depende solo del color). */
+.table > tbody > tr.fp-fila--clasif > td:first-child { box-shadow: inset 4px 0 0 var(--fp-pitch); }
+.table > tbody > tr.fp-fila--zona > td:first-child   { box-shadow: inset 4px 0 0 var(--fp-amber); }
+.table > tbody > tr.fp-fila--clasif > td { background: var(--fp-pitch-soft); }
+
+/* Leyenda bajo las tablas */
+.fp-leyenda { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; font-size: .85rem; color: var(--fp-muted); }
+.fp-leyenda__item { display: inline-flex; align-items: center; gap: .5rem; }
+.fp-leyenda__marca { width: 1.1rem; height: 1.1rem; border-radius: 4px; background: var(--fp-surface); border: 1px solid var(--fp-line-strong); }
+.fp-leyenda__marca--clasif { border-left: 4px solid var(--fp-pitch); background: var(--fp-pitch-soft); }
+.fp-leyenda__marca--zona   { border-left: 4px solid var(--fp-amber); }
+
+/* Posición en un ranking (goleadores): los tres primeros se destacan con círculo */
+.fp-pos {
+  display: inline-grid; place-items: center; min-width: 1.85rem; height: 1.85rem; padding-inline: .3rem;
+  border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.fp-pos--1 { background: var(--fp-amber-soft); color: var(--fp-amber); box-shadow: inset 0 0 0 1px var(--fp-amber); }
+.fp-pos--2, .fp-pos--3 { background: var(--fp-pitch-soft); color: var(--fp-pitch-dark); }
+
+/* Tabla apilada: en móvil cada fila se convierte en una tarjeta con "título: valor".
+   Es la MISMA tabla (sirve también cuando hay campos de formulario dentro: no se duplican).
+   Cada <td> lleva data-label con el nombre de su columna; el <thead> queda oculto solo a la vista. */
+@media (max-width: 767.98px) {
+  .fp-tabla-apilada.fp-table-wrap { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .fp-tabla-apilada .table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .fp-tabla-apilada .table, .fp-tabla-apilada .table tbody, .fp-tabla-apilada .table tr { display: block; }
+  .fp-tabla-apilada .table tr {
+    background: var(--fp-surface); border: 1px solid var(--fp-line); border-radius: var(--fp-radius);
+    padding: .4rem 1rem; margin-bottom: .65rem;
+  }
+  .fp-tabla-apilada .table td {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .45rem 0; border: 0; text-align: right; min-height: 2.4rem;
+  }
+  .fp-tabla-apilada .table td + td { border-top: 1px solid var(--fp-line); }
+  .fp-tabla-apilada .table td::before {
+    content: attr(data-label); flex: none; text-align: left;
+    font-size: .72rem; font-weight: 700; color: var(--fp-muted); text-transform: uppercase; letter-spacing: .08em;
+  }
+  .fp-tabla-apilada .table td:not([data-label])::before { content: none; }
+  .fp-tabla-apilada .table td .form-control, .fp-tabla-apilada .table td .form-select { max-width: 9rem; }
+  .fp-tabla-apilada .table td .fp-fila-equipo { justify-content: flex-end; text-align: left; }
+  .fp-tabla-apilada .table-hover > tbody > tr:hover > * { background: transparent; }
+}
+
+/* Emparejamientos (suizo y cierre de grupos): "Equipo A  vs  Equipo B", uno por fila */
+.fp-lista-vs { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; counter-reset: vs; }
+.fp-vs {
+  counter-increment: vs;
+  display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .75rem;
+  background: var(--fp-bg); border: 1px solid var(--fp-line); border-radius: var(--fp-radius-sm); padding: .6rem .9rem;
+}
+.fp-vs::before { content: counter(vs); font-weight: 700; color: var(--fp-muted); font-variant-numeric: tabular-nums; }
+.fp-vs__equipo { display: flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; }
+.fp-vs__vs { color: var(--fp-muted); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+@media (max-width: 575.98px) {
+  .fp-vs { grid-template-columns: 1.75rem minmax(0, 1fr); gap: .35rem .6rem; }
+  .fp-vs::before { grid-row: 1 / span 3; align-self: start; }
+  .fp-vs__vs { grid-column: 2; }
+  .fp-vs__equipo { grid-column: 2; }
+}
+

@@ -1,5 +1,6 @@
 @using FairPlay.Models.Enums
 @using FairPlay.Services
+@using FairPlay.ViewModels
 @model FairPlay.ViewModels.PosicionesViewModel
 
 @* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
@@ -67,39 +68,46 @@ else
                             <th>Pos.</th>
                             <th>Equipo</th>
                             <th class="text-end" title="Partidos jugados">PJ</th>
-                            <th class="text-end" title="Partidos ganados">PG</th>
-                            <th class="text-end" title="Partidos empatados">PE</th>
-                            <th class="text-end" title="Partidos perdidos">PP</th>
-                            <th class="text-end" title="Goles a favor">GF</th>
-                            <th class="text-end" title="Goles en contra">GC</th>
+                            @* En pantallas muy angostas se ocultan PG, PE, PP, GF y GC para que la tabla no se desborde *@
+                            <th class="text-end d-none d-sm-table-cell" title="Partidos ganados">PG</th>
+                            <th class="text-end d-none d-sm-table-cell" title="Partidos empatados">PE</th>
+                            <th class="text-end d-none d-sm-table-cell" title="Partidos perdidos">PP</th>
+                            <th class="text-end d-none d-sm-table-cell" title="Goles a favor">GF</th>
+                            <th class="text-end d-none d-sm-table-cell" title="Goles en contra">GC</th>
                             <th class="text-end" title="Diferencia de gol">DG</th>
-                            <th class="text-end" title="Puntos">Pts</th>
+                            <th class="text-end" title="Puntos">PTS</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var fila in tabla.Filas)
                         {
-                            <tr>
+                            @* Zona de clasificación: barra a la izquierda de la fila (verde = definitivo, ámbar = provisional) y, además, una insignia con texto *@
+                            var claseFila = fila.Clasificacion == SituacionClasificacion.Clasificado
+                                ? "fp-fila--clasif"
+                                : fila.Clasificacion == SituacionClasificacion.EnZona ? "fp-fila--zona" : string.Empty;
+
+                            <tr class="@claseFila">
                                 <td class="fp-num">@fila.Posicion</td>
-                                <td class="text-nowrap">
-                                    <span class="me-2"><partial name="_Escudo" model="@(new EscudoModelo(fila.NombreEquipo, fila.LogoEscudo, "sm"))" /></span>
-                                    <a class="fw-semibold" asp-controller="Equipos" asp-action="Details" asp-route-codigoTorneo="@t.Codigo" asp-route-idEquipo="@fila.IdEquipo">@fila.NombreEquipo</a>
-                                    @* Solo las tablas de grupos marcan clasificación *@
-                                    @if (fila.Clasificacion == SituacionClasificacion.Clasificado)
-                                    {
-                                        <span class="fp-badge fp-badge--aprobado ms-2">Clasificado</span>
-                                    }
-                                    else if (fila.Clasificacion == SituacionClasificacion.EnZona)
-                                    {
-                                        <span class="fp-badge fp-badge--pendiente ms-2">En zona</span>
-                                    }
+                                <td>
+                                    <div class="d-flex flex-wrap align-items-center gap-1 gap-sm-2">
+                                        <partial name="_FilaEquipo" model="@(new FilaEquipoModelo(fila.NombreEquipo, fila.LogoEscudo, Url.Action("Details", "Equipos", new { codigoTorneo = t.Codigo, idEquipo = fila.IdEquipo }), null, "sm"))" />
+                                        @* Solo las tablas de grupos marcan clasificación *@
+                                        @if (fila.Clasificacion == SituacionClasificacion.Clasificado)
+                                        {
+                                            <span class="fp-badge fp-badge--aprobado">Clasificado</span>
+                                        }
+                                        else if (fila.Clasificacion == SituacionClasificacion.EnZona)
+                                        {
+                                            <span class="fp-badge fp-badge--pendiente">En zona</span>
+                                        }
+                                    </div>
                                 </td>
                                 <td class="text-end fp-num">@fila.Pj</td>
-                                <td class="text-end fp-num">@fila.Pg</td>
-                                <td class="text-end fp-num">@fila.Pe</td>
-                                <td class="text-end fp-num">@fila.Pp</td>
-                                <td class="text-end fp-num">@fila.Gf</td>
-                                <td class="text-end fp-num">@fila.Gc</td>
+                                <td class="text-end fp-num d-none d-sm-table-cell">@fila.Pg</td>
+                                <td class="text-end fp-num d-none d-sm-table-cell">@fila.Pe</td>
+                                <td class="text-end fp-num d-none d-sm-table-cell">@fila.Pp</td>
+                                <td class="text-end fp-num d-none d-sm-table-cell">@fila.Gf</td>
+                                <td class="text-end fp-num d-none d-sm-table-cell">@fila.Gc</td>
                                 <td class="text-end fp-num">@(fila.Dg > 0 ? $"+{fila.Dg}" : fila.Dg.ToString())</td>
                                 <td class="text-end fp-num fw-bold">@fila.Puntos</td>
                             </tr>
@@ -116,6 +124,19 @@ else
             }
         </section>
     }
+
+    @* Leyenda de las zonas: solo si hay tablas de grupos (con cupos de clasificación) *@
+    @if (Model.Tablas.Any(x => x.Cupos is not null))
+    {
+        <ul class="fp-leyenda" aria-label="Leyenda de la tabla">
+            <li class="fp-leyenda__item"><span class="fp-leyenda__marca fp-leyenda__marca--clasif" aria-hidden="true"></span>Clasificado (la fase de grupos ya se cerró)</li>
+            <li class="fp-leyenda__item"><span class="fp-leyenda__marca fp-leyenda__marca--zona" aria-hidden="true"></span>En zona de clasificación (provisional)</li>
+        </ul>
+    }
+
+    <p class="text-muted small mt-2 d-sm-none">
+        En pantallas angostas se ocultan PG, PE, PP, GF y GC. Abre la tabla en una pantalla más ancha para verlas.
+    </p>
 
     <p class="text-muted small mt-3">
         Solo cuentan los partidos finalizados. Orden: puntos, diferencia de gol, goles a favor, enfrentamiento

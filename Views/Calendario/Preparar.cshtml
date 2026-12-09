@@ -170,7 +170,8 @@
                 cambia sus números. Cada número del 1 al @Model.Equipos.Count debe usarse una sola vez.
             </p>
 
-            <div class="fp-table-wrap">
+            @* Tabla apilada: en móvil cada equipo es una tarjeta. Es la MISMA tabla (no se duplican los campos del formulario). *@
+            <div class="fp-table-wrap fp-tabla-apilada">
                 <table class="table align-middle">
                     <thead>
                         <tr>
@@ -189,16 +190,16 @@
                         {
                             var e = Model.Equipos[i];
                             <tr>
-                                <td>
+                                <td data-label="Posición">
                                     <input type="hidden" name="Posiciones[@(i)].IdEquipo" value="@e.IdEquipo" />
                                     <input type="number" name="Posiciones[@(i)].Posicion" value="@e.Posicion"
                                            min="1" max="@Model.Equipos.Count" class="form-control form-control-sm text-center"
                                            aria-label="Posición de @e.Nombre" />
                                 </td>
-                                <td class="fw-semibold">@e.Nombre</td>
+                                <td data-label="Equipo" class="fw-semibold">@e.Nombre</td>
                                 @if (conGrupos)
                                 {
-                                    <td>
+                                    <td data-label="Grupo">
                                         <select name="Posiciones[@(i)].Grupo" class="form-select form-select-sm" aria-label="Grupo de @e.Nombre">
                                             @for (int g = 1; g <= opcionesGrupo; g++)
                                             {
@@ -207,8 +208,8 @@
                                         </select>
                                     </td>
                                 }
-                                <td class="text-end fp-num">@e.Jugadores</td>
-                                <td>
+                                <td data-label="Jugadores" class="text-end fp-num">@e.Jugadores</td>
+                                <td data-label="Requisitos">
                                     @if (e.Problemas.Count == 0)
                                     {
                                         <span class="fp-badge fp-badge--aprobado">Completo</span>

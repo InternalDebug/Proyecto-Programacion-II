@@ -48,11 +48,11 @@
                     <th>Equipo</th>
                     <th>Grupo</th>
                     <th class="text-end" title="Puesto en su grupo">Puesto</th>
-                    <th class="text-end" title="Partidos jugados">PJ</th>
-                    <th class="text-end" title="Puntos">Pts</th>
-                    <th class="text-end" title="Puntos por partido">Pts/PJ</th>
-                    <th class="text-end" title="Diferencia de gol por partido">DG/PJ</th>
-                    <th class="text-end" title="Goles a favor por partido">GF/PJ</th>
+                    <th class="text-end d-none d-md-table-cell" title="Partidos jugados">PJ</th>
+                    <th class="text-end d-none d-md-table-cell" title="Puntos">Pts</th>
+                    <th class="text-end d-none d-md-table-cell" title="Puntos por partido">Pts/PJ</th>
+                    <th class="text-end d-none d-md-table-cell" title="Diferencia de gol por partido">DG/PJ</th>
+                    <th class="text-end d-none d-md-table-cell" title="Goles a favor por partido">GF/PJ</th>
                 </tr>
             </thead>
             <tbody>
@@ -70,16 +70,20 @@
                         </td>
                         <td class="text-nowrap">@c.NombreGrupo</td>
                         <td class="text-end fp-num">@(c.Puesto).º</td>
-                        <td class="text-end fp-num">@c.Pj</td>
-                        <td class="text-end fp-num">@c.Puntos</td>
-                        <td class="text-end fp-num">@Promedio(c.Puntos, c.Pj)</td>
-                        <td class="text-end fp-num">@Promedio(c.Dg, c.Pj)</td>
-                        <td class="text-end fp-num">@Promedio(c.Gf, c.Pj)</td>
+                        <td class="text-end fp-num d-none d-md-table-cell">@c.Pj</td>
+                        <td class="text-end fp-num d-none d-md-table-cell">@c.Puntos</td>
+                        <td class="text-end fp-num d-none d-md-table-cell">@Promedio(c.Puntos, c.Pj)</td>
+                        <td class="text-end fp-num d-none d-md-table-cell">@Promedio(c.Dg, c.Pj)</td>
+                        <td class="text-end fp-num d-none d-md-table-cell">@Promedio(c.Gf, c.Pj)</td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
+
+    <p class="text-muted small mt-2 mb-0 d-md-none">
+        En pantallas angostas se ocultan las columnas de desempate (PJ, Pts, Pts/PJ, DG/PJ y GF/PJ).
+    </p>
 
     <p class="text-muted small mt-2 mb-0">
         Orden de siembra: primero todos los 1.º, después los 2.º, y así sucesivamente. Dentro de cada puesto: puntos,
@@ -95,22 +99,27 @@
         <div class="alert alert-warning">No fue posible evitar todos los cruces entre equipos del mismo grupo.</div>
     }
 
-    <ol class="mb-0">
+    <ol class="fp-lista-vs">
         @foreach (var cruce in Model.Cruces)
         {
-            <li class="mb-1">
-                <strong>@cruce.EquipoA.NombreEquipo</strong>
-                <span class="text-muted small">(siembra @cruce.EquipoA.Siembra)</span>
+            <li class="fp-vs">
+                <div class="fp-vs__equipo">
+                    <partial name="_Escudo" model="@(new EscudoModelo(cruce.EquipoA.NombreEquipo, cruce.EquipoA.LogoEscudo, "sm"))" />
+                    <span><strong>@cruce.EquipoA.NombreEquipo</strong> <span class="text-muted small">(siembra @cruce.EquipoA.Siembra)</span></span>
+                </div>
 
                 @if (cruce.EquipoB is { } rival)
                 {
-                    <span class="mx-1">vs</span>
-                    <strong>@rival.NombreEquipo</strong>
-                    <span class="text-muted small">(siembra @rival.Siembra)</span>
+                    <span class="fp-vs__vs">vs</span>
+                    <div class="fp-vs__equipo">
+                        <partial name="_Escudo" model="@(new EscudoModelo(rival.NombreEquipo, rival.LogoEscudo, "sm"))" />
+                        <span><strong>@rival.NombreEquipo</strong> <span class="text-muted small">(siembra @rival.Siembra)</span></span>
+                    </div>
                 }
                 else
                 {
-                    <span class="fp-badge fp-badge--aprobado ms-2">Pasa directo</span>
+                    <span class="fp-vs__vs"></span>
+                    <div class="fp-vs__equipo"><span class="fp-badge fp-badge--aprobado">Pasa directo</span></div>
                 }
             </li>
         }
