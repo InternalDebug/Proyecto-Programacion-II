@@ -1,4 +1,5 @@
 @using FairPlay.Models.Enums
+@using FairPlay.Services
 @model FairPlay.ViewModels.EquipoDetalleViewModel
 
 @* Ventana Torneo: barra lateral a la izquierda (PanelTorneo) y cabecera común arriba (_CabeceraTorneo) *@
@@ -64,6 +65,26 @@ else if (Model.EsResponsable && equipo.EstadoInscripcion == EstadoInscripcion.Re
     <div class="alert alert-danger">El organizador rechazó la inscripción de este equipo.</div>
 }
 
+@* Requisitos para iniciar el torneo (regla existente de ReglasCalendario): solo para quien gestiona el equipo,
+   mientras el torneo está en inscripción y el equipo aprobado. Así se sabe qué falta ANTES de que el organizador inicie. *@
+@if (Model.PuedeGestionar && torneo.Estado == EstadoTorneo.Inscripcion && equipo.EstadoInscripcion == EstadoInscripcion.Aprobado)
+{
+    var problemas = ReglasCalendario.ProblemasDeEquipo(equipo);
+
+    if (problemas.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <div class="fw-bold mb-1">Para que el equipo pueda jugar el torneo todavía falta:</div>
+            <ul class="mb-0 ps-3">
+                @foreach (var problema in problemas)
+                {
+                    <li>@problema</li>
+                }
+            </ul>
+        </div>
+    }
+}
+
 <section class="fp-block mt-4">
     <div class="fp-block__head">
         <h2>Jugadores <span class="fp-count fp-count--plain">@jugadores.Count</span></h2>
@@ -83,33 +104,34 @@ else if (Model.EsResponsable && equipo.EstadoInscripcion == EstadoInscripcion.Re
     }
     else
     {
-        <div class="fp-table-wrap">
+        @* Tabla apilada: en móvil cada jugador es una tarjeta (los data-label son los títulos que se ven ahí) *@
+        <div class="fp-table-wrap fp-tabla-apilada">
             <table class="table table-hover align-middle">
                 <thead>
                     <tr>
-                        <th class="text-end" style="width: 80px;">Dorsal</th>
+                        <th style="width: 80px;">Dorsal</th>
                         <th>Jugador</th>
                         <th>Posición</th>
                         <th>Nacimiento</th>
                         <th>Capitán</th>
-                        <th></th>
+                        <th><span class="visually-hidden">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var j in jugadores)
                     {
                         <tr>
-                            <td class="text-end fw-bold fp-num">@j.Dorsal</td>
-                            <td class="fw-semibold">@j.NombreCompleto</td>
-                            <td>@Html.DisplayFor(m => j.Posicion)</td>
-                            <td class="fp-num">@j.FechaNacimiento.ToString("dd/MM/yyyy")</td>
-                            <td>@if (j.EsCapitan) { <span class="fp-badge fp-badge--aprobado">Capitán</span> }</td>
+                            <td data-label="Dorsal"><span class="fp-dorsal">@j.Dorsal</span></td>
+                            <td data-label="Jugador" class="fw-semibold">@j.NombreCompleto</td>
+                            <td data-label="Posición">@Html.DisplayFor(m => j.Posicion)</td>
+                            <td data-label="Nacimiento" class="fp-num">@j.FechaNacimiento.ToString("dd/MM/yyyy")</td>
+                            <td data-label="Capitán">@if (j.EsCapitan) { <span class="fp-badge fp-badge--aprobado">Capitán</span> } else { <span class="text-muted" aria-label="No es capitán">—</span> }</td>
                             <td class="fp-td-actions">
                                 @if (Model.PuedeGestionar && !torneoFinalizado)
                                 {
                                     <div class="fp-actions">
-                                        <a class="fp-icon-link" asp-controller="Jugadores" asp-action="Edit" asp-route-codigoTorneo="@torneo.Codigo" asp-route-idEquipo="@equipo.IdEquipo" asp-route-idJugador="@j.IdJugador">Editar</a>
-                                        <a class="fp-icon-link fp-icon-link--danger" asp-controller="Jugadores" asp-action="Delete" asp-route-codigoTorneo="@torneo.Codigo" asp-route-idEquipo="@equipo.IdEquipo" asp-route-idJugador="@j.IdJugador">Eliminar</a>
+                                        <a class="fp-icon-link" asp-controller="Jugadores" asp-action="Edit" asp-route-codigoTorneo="@torneo.Codigo" asp-route-idEquipo="@equipo.IdEquipo" asp-route-idJugador="@j.IdJugador">Editar<span class="visually-hidden"> a @j.NombreCompleto</span></a>
+                                        <a class="fp-icon-link fp-icon-link--danger" asp-controller="Jugadores" asp-action="Delete" asp-route-codigoTorneo="@torneo.Codigo" asp-route-idEquipo="@equipo.IdEquipo" asp-route-idJugador="@j.IdJugador">Eliminar<span class="visually-hidden"> a @j.NombreCompleto</span></a>
                                     </div>
                                 }
                             </td>

@@ -3,14 +3,11 @@
     ViewData["Title"] = "Editar equipo";
 }
 
-<a asp-action="Details" asp-route-codigoTorneo="@Model.CodigoTorneo" asp-route-idEquipo="@Model.IdEquipo" class="fp-back">&larr; Volver al equipo</a>
-
-<div class="fp-page-head">
-    <div>
-        <div class="fp-eyebrow">Editar</div>
-        <h1>Editar equipo</h1>
-    </div>
-</div>
+<partial name="_EncabezadoPagina" model="@(new FairPlay.ViewModels.EncabezadoPaginaModelo(
+    Titulo: "Editar equipo",
+    Etiqueta: Model.Nombre,
+    VolverTexto: "Volver al equipo",
+    VolverUrl: Url.Action("Details", "Equipos", new { codigoTorneo = Model.CodigoTorneo, idEquipo = Model.IdEquipo })))" />
 
 <form asp-controller="Equipos" asp-action="Edit" asp-route-codigoTorneo="@Model.CodigoTorneo" asp-route-idEquipo="@Model.IdEquipo" method="post" enctype="multipart/form-data" class="fp-card fp-card--form">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
@@ -21,7 +18,7 @@
     @if (!string.IsNullOrEmpty(Model.EscudoActual))
     {
         <div class="d-flex align-items-center gap-3 mb-4">
-            <img src="@Url.UrlEscudo(Model.EscudoActual)" alt="Escudo actual" class="fp-crest fp-crest--lg" />
+            <partial name="_Escudo" model="@(new EscudoModelo(Model.Nombre, Model.EscudoActual, "lg", Decorativo: false))" />
             <div>
                 <div class="form-label mb-1">Escudo actual</div>
                 <div class="form-check">
@@ -36,7 +33,7 @@
 
     <div class="fp-form-actions">
         <button type="submit" class="btn btn-primary">Guardar cambios</button>
-        <a asp-action="Details" asp-route-codigoTorneo="@Model.CodigoTorneo" asp-route-idEquipo="@Model.IdEquipo" class="btn btn-link">Cancelar</a>
+        <a asp-action="Details" asp-route-codigoTorneo="@Model.CodigoTorneo" asp-route-idEquipo="@Model.IdEquipo" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 

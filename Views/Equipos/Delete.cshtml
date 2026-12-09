@@ -4,13 +4,14 @@
     var returnUrl = ViewData["ReturnUrl"] as string;
 }
 
-<div class="fp-card fp-card--narrow" style="max-width: 560px;">
-    <div class="fp-eyebrow" style="color: var(--fp-red);">Zona de peligro</div>
+<div class="fp-card fp-card--danger">
+    <div class="fp-eyebrow fp-eyebrow--danger">Zona de peligro</div>
     <h1 class="h3 mb-3">Eliminar equipo</h1>
 
-    <p>
-        ¿Seguro que quieres eliminar el equipo <strong>@Model.Nombre</strong>?
-    </p>
+    <p class="mb-2">¿Seguro que quieres eliminar este equipo?</p>
+    <div class="mb-3">
+        <partial name="_FilaEquipo" model="@(new FairPlay.ViewModels.FilaEquipoModelo(Model.Nombre, Model.LogoEscudo, null, string.IsNullOrWhiteSpace(Model.Ciudad) ? null : Model.Ciudad, "md"))" />
+    </div>
 
     @* Los jugadores se borran en cascada (ON DELETE CASCADE del script SQL) *@
     <div class="alert alert-warning">
@@ -20,6 +21,6 @@
 
     <form asp-controller="Equipos" asp-action="Delete" asp-route-codigoTorneo="@Model.Torneo!.Codigo" asp-route-idEquipo="@Model.IdEquipo" asp-route-returnUrl="@returnUrl" method="post" class="fp-actions">
         <button type="submit" class="btn btn-danger">Sí, eliminar</button>
-        <a asp-action="Details" asp-route-codigoTorneo="@Model.Torneo!.Codigo" asp-route-idEquipo="@Model.IdEquipo" class="btn btn-link">Cancelar</a>
+        <a asp-action="Details" asp-route-codigoTorneo="@Model.Torneo!.Codigo" asp-route-idEquipo="@Model.IdEquipo" class="btn btn-outline-secondary">Cancelar</a>
     </form>
 </div>

@@ -1,22 +1,53 @@
 @* Campos del equipo compartidos por Create (inscripción) y Edit. *@
 @model FairPlay.ViewModels.EquipoFormViewModel
 
-<div class="mb-3">
-    <label asp-for="Nombre" class="form-label"></label>
-    <input asp-for="Nombre" class="form-control" />
-    <span asp-validation-for="Nombre" class="text-danger"></span>
-</div>
+<div class="row">
+    <div class="col-md-7 mb-3">
+        <label asp-for="Nombre" class="form-label"></label>
+        <input asp-for="Nombre" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
 
-<div class="mb-3">
-    <label asp-for="Ciudad" class="form-label"></label>
-    <input asp-for="Ciudad" class="form-control" />
-    <div class="form-text">Opcional.</div>
-    <span asp-validation-for="Ciudad" class="text-danger"></span>
+    <div class="col-md-5 mb-3">
+        <label asp-for="Ciudad" class="form-label"></label>
+        <input asp-for="Ciudad" class="form-control" autocomplete="off" />
+        <div class="form-text">Opcional.</div>
+        <span asp-validation-for="Ciudad" class="text-danger"></span>
+    </div>
 </div>
 
 <div class="mb-3">
     <label asp-for="Escudo" class="form-label"></label>
-    <input asp-for="Escudo" type="file" class="form-control" accept="image/png,image/jpeg,image/webp" />
-    <div class="form-text">Opcional. PNG, JPG o WEBP, máximo 2 MB. Si no subes ninguno se mostrará un icono por defecto.</div>
-    <span asp-validation-for="Escudo" class="text-danger"></span>
+    <div class="fp-escudo-campo">
+        @* Vista previa del archivo elegido (se muestra con un poco de JavaScript al final de este parcial) *@
+        <img id="vista-escudo" class="fp-crest fp-crest--lg d-none" alt="Vista previa del escudo elegido" />
+        <div class="flex-grow-1">
+            <input asp-for="Escudo" type="file" class="form-control" accept="image/png,image/jpeg,image/webp" />
+            <div class="form-text">Opcional. PNG, JPG o WEBP, máximo 2 MB. Si no subes ninguno se mostrarán las iniciales del equipo sobre un color.</div>
+            <span asp-validation-for="Escudo" class="text-danger"></span>
+        </div>
+    </div>
 </div>
+
+<script>
+    // Muestra el escudo elegido antes de enviar el formulario. Si no hay archivo, oculta la vista previa.
+    (function () {
+        var campo = document.getElementById('Escudo');
+        var vista = document.getElementById('vista-escudo');
+        if (!campo || !vista) { return; }
+
+        campo.addEventListener('change', function () {
+            if (vista.dataset.url) { URL.revokeObjectURL(vista.dataset.url); }
+
+            var archivo = campo.files && campo.files[0];
+            if (archivo && archivo.type.indexOf('image/') === 0) {
+                vista.dataset.url = URL.createObjectURL(archivo);
+                vista.src = vista.dataset.url;
+                vista.classList.remove('d-none');
+            } else {
+                vista.removeAttribute('src');
+                vista.classList.add('d-none');
+            }
+        });
+    })();
+</script>

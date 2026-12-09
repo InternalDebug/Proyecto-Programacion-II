@@ -3,15 +3,12 @@
     ViewData["Title"] = "Inscribir equipo";
 }
 
-<a asp-controller="Torneos" asp-action="Details" asp-route-id="@Model.CodigoTorneo" class="fp-back">&larr; Volver al torneo</a>
-
-<div class="fp-page-head">
-    <div>
-        <div class="fp-eyebrow">Inscripción</div>
-        <h1>Inscribir equipo</h1>
-        <div class="fp-code-chip mt-2">Torneo <code>@Model.CodigoTorneo</code></div>
-    </div>
-</div>
+<partial name="_EncabezadoPagina" model="@(new FairPlay.ViewModels.EncabezadoPaginaModelo(
+    Titulo: "Inscribir equipo",
+    Subtitulo: "Torneo " + Model.CodigoTorneo,
+    Etiqueta: "Inscripción",
+    VolverTexto: "Volver al torneo",
+    VolverUrl: Url.Action("Details", "Torneos", new { id = Model.CodigoTorneo, seccion = "equipos" })))" />
 
 @* enctype="multipart/form-data" es OBLIGATORIO para poder enviar el archivo del escudo *@
 <form asp-controller="Equipos" asp-action="Create" asp-route-codigoTorneo="@Model.CodigoTorneo" method="post" enctype="multipart/form-data" class="fp-card fp-card--form">
@@ -24,7 +21,7 @@
 
     @* NUEVO (Paso 8, P8-2): llenado automático de jugadores. Al marcarlo, la sección "Primer jugador" se oculta. *@
     <div class="fp-form-section">
-        <div class="form-check">
+        <div class="fp-opcion form-check">
             <input asp-for="LlenadoAutomatico" class="form-check-input" />
             <label asp-for="LlenadoAutomatico" class="form-check-label"></label>
             <div class="form-text">
@@ -42,7 +39,7 @@
 
     <div class="fp-form-actions">
         <button type="submit" class="btn btn-primary">Inscribir equipo</button>
-        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@Model.CodigoTorneo" class="btn btn-link">Cancelar</a>
+        <a asp-controller="Torneos" asp-action="Details" asp-route-id="@Model.CodigoTorneo" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 

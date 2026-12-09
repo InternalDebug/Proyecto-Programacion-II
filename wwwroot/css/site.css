@@ -1133,3 +1133,48 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
   .fp-vs__equipo { grid-column: 2; }
 }
 
+
+/* ==========================================================================
+   Bloque 7 · Equipos, jugadores y solicitudes
+   Depende de .fp-tabla-apilada (Bloque 6).
+   ========================================================================== */
+
+/* Dorsal: número destacado en el plantel */
+.fp-dorsal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 .4rem;
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-pitch-soft);
+  color: var(--fp-pitch-dark);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Casilla en recuadro (llenado automático, capitán) */
+.fp-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin: 0;
+  padding: .85rem 1rem .85rem 2.6rem;
+  border: 1px solid var(--fp-line);
+  border-radius: var(--fp-radius-sm);
+  background: var(--fp-bg);
+}
+.fp-opcion .form-check-input { margin-top: .25rem; }
+.fp-opcion:has(.form-check-input:checked) { border-color: var(--fp-pitch); background: var(--fp-pitch-soft); }
+
+/* Escudo: vista previa + selector de archivo */
+.fp-escudo-campo { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+
+/* Pantallas de eliminar */
+.fp-card--danger { max-width: 560px; border-color: var(--fp-red); }
+.fp-eyebrow--danger { color: var(--fp-red); }
+
+@media (max-width: 575.98px) {
+  .fp-opcion { padding-right: .75rem; }
+}
