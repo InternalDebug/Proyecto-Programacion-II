@@ -34,7 +34,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --fp-bg: #0c1310;
     --fp-surface: #131c17;
     --fp-ink: #eef3ee;
@@ -50,6 +50,22 @@
     --fp-red-soft: #2e1717;
   }
 }
+/* Tema oscuro elegido con el botón (data-theme="dark") */
+:root[data-theme="dark"] {
+    --fp-bg: #0c1310;
+    --fp-surface: #131c17;
+    --fp-ink: #eef3ee;
+    --fp-muted: #94a39a;
+    --fp-line: #223029;
+    --fp-line-strong: #2f4036;
+    --fp-pitch: #3fb96a;
+    --fp-pitch-dark: #5fd088;
+    --fp-pitch-soft: #14281d;
+    --fp-amber: #f0b45a;
+    --fp-amber-soft: #2c2312;
+    --fp-red: #f08a8a;
+    --fp-red-soft: #2e1717;
+  }
 
 /* ---------- Base ---------- */
 html {
@@ -419,9 +435,12 @@ main.container-main { padding-top: 2.5rem; }
 .fp-scoreboard__cell { padding: 1.4rem 1rem; text-align: center; }
 .fp-scoreboard__cell + .fp-scoreboard__cell { border-left: 1px solid rgba(255,255,255,.12); }
 @media (prefers-color-scheme: dark) {
-  .fp-scoreboard { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
-  .fp-scoreboard__cell + .fp-scoreboard__cell { border-color: var(--fp-line); }
+  :root:not([data-theme="light"]) .fp-scoreboard { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
+  :root:not([data-theme="light"]) .fp-scoreboard__cell + .fp-scoreboard__cell { border-color: var(--fp-line); }
 }
+/* Tema oscuro elegido con el botón (data-theme="dark") */
+:root[data-theme="dark"] .fp-scoreboard { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
+:root[data-theme="dark"] .fp-scoreboard__cell + .fp-scoreboard__cell { border-color: var(--fp-line); }
 .fp-scoreboard__n {
   display: block;
   font-size: 2.6rem; font-weight: 800; line-height: 1;
@@ -647,8 +666,10 @@ main.container-main { padding-top: 2.5rem; }
 }
 .fp-versus__sub { display: block; margin-top: .4rem; font-size: .78rem; opacity: .65; font-weight: 500; letter-spacing: 0; }
 @media (prefers-color-scheme: dark) {
-  .fp-versus { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
+  :root:not([data-theme="light"]) .fp-versus { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
 }
+/* Tema oscuro elegido con el botón (data-theme="dark") */
+:root[data-theme="dark"] .fp-versus { background: var(--fp-surface); border: 1px solid var(--fp-line); color: var(--fp-ink); }
 @media (max-width: 560px) {
   .fp-versus { grid-template-columns: 1fr; gap: .5rem; }
 }
@@ -775,12 +796,18 @@ summary:focus-visible {
   border-color: hsl(var(--h) 35% 80%);
 }
 @media (prefers-color-scheme: dark) {
-  .fp-escudo[class*="fp-escudo--t"] {
+  :root:not([data-theme="light"]) .fp-escudo[class*="fp-escudo--t"] {
     background: hsl(var(--h) 28% 19%);
     color: hsl(var(--h) 65% 84%);
     border-color: hsl(var(--h) 24% 28%);
   }
 }
+/* Tema oscuro elegido con el botón (data-theme="dark") */
+:root[data-theme="dark"] .fp-escudo[class*="fp-escudo--t"] {
+    background: hsl(var(--h) 28% 19%);
+    color: hsl(var(--h) 65% 84%);
+    border-color: hsl(var(--h) 24% 28%);
+  }
 .fp-escudo--t0  { --h: 152; }
 .fp-escudo--t1  { --h: 174; }
 .fp-escudo--t2  { --h: 195; }
@@ -1262,8 +1289,12 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
 
 /* Iconos oscuros de Bootstrap (menú móvil y cerrar alerta) se invierten en tema oscuro */
 @media (prefers-color-scheme: dark) {
-  .navbar-toggler-icon, .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
+  :root:not([data-theme="light"]) .navbar-toggler-icon,
+  :root:not([data-theme="light"]) .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
 }
+/* Tema oscuro elegido con el botón (data-theme="dark") */
+:root[data-theme="dark"] .navbar-toggler-icon,
+:root[data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
 
 /* Destino del enlace "Saltar al contenido": recibe el foco sin dibujar un recuadro enorme */
 #contenido:focus { outline: none; }
@@ -1287,3 +1318,31 @@ img, svg { max-width: 100%; }
   .fp-page-head h1 { font-size: 1.45rem; }
   .fp-code-input { letter-spacing: .15em; font-size: 1.15rem !important; }
 }
+
+
+/* ==========================================================================
+   Selector de tema (claro / oscuro) y botón de cuenta en la barra superior
+   data-theme lo escribe un pequeño script de _Layout; sin JavaScript manda el tema del sistema.
+   ========================================================================== */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+.fp-tema, .fp-nav .nav-link.fp-user {
+  display: inline-grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; padding: 0 !important;
+  border-radius: 50%;
+  border: 1px solid var(--fp-line-strong);
+  background: transparent;
+  color: var(--fp-ink);
+  cursor: pointer;
+}
+.fp-tema:hover, .fp-nav .nav-link.fp-user:hover { background: var(--fp-surface); }
+.fp-tema:focus-visible { outline: 2px solid var(--fp-pitch); outline-offset: 2px; }
+.fp-tema svg, .fp-user svg { width: 1.2rem; height: 1.2rem; }
+/* En tema oscuro se ve el sol (pasa a claro); en tema claro, la luna (pasa a oscuro) */
+:root[data-theme="dark"] .fp-tema__luna, :root[data-theme="light"] .fp-tema__sol { display: none; }
+/* El triangulito de Bootstrap sobra: el icono ya indica que es un menú */
+.fp-nav .nav-link.fp-user.dropdown-toggle::after { display: none; }
+.fp-user-nombre { font-size: .85rem; color: var(--fp-muted); }
+.fp-user-nombre strong { color: var(--fp-ink); }
+@media (max-width: 767.98px) { .fp-nav-acciones { display: flex; align-items: center; gap: .5rem; } }

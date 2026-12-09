@@ -14,6 +14,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - FairPlay</title>
+    @* Tema claro/oscuro: se decide ANTES de dibujar la página (así no parpadea). Prioridad: lo que la persona
+       eligió con el botón (guardado en este navegador) y, si no eligió, el tema de su sistema. *@
+    <script>
+        (function () {
+            var tema = null;
+            try { tema = localStorage.getItem('fp-tema'); } catch (e) { }
+            if (tema !== 'light' && tema !== 'dark') {
+                tema = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', tema);
+        })();
+    </script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/FairPlay.styles.css" asp-append-version="true" />
@@ -55,13 +67,22 @@
 
                     @* Zona de cuenta: cambia según haya o no sesión iniciada *@
                     <ul class="navbar-nav align-items-md-center gap-md-2 mt-2 mt-md-0">
+                        @* Cambiar entre tema claro y oscuro (sol en tema oscuro, luna en tema claro) *@
+                        <li class="nav-item">
+                            <button type="button" class="fp-tema" id="btnTema" title="Cambiar tema" aria-label="Cambiar entre tema claro y oscuro">
+                                <span class="fp-tema__sol" aria-hidden="true">@Html.Icono("sol")</span>
+                                <span class="fp-tema__luna" aria-hidden="true">@Html.Icono("luna")</span>
+                            </button>
+                        </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             @* Menú de usuario (Paso 8, P8-3): Mi cuenta, Mis torneos, Ayuda y Soporte y Cerrar sesión *@
                             <li class="nav-item dropdown">
                                 <a class="nav-link fp-user dropdown-toggle @Activo((controlador == "Cuenta" && accion == "Perfil") || (controlador == "Torneos" && accion == "Index") || (controlador == "Home" && accion == "Ayuda"))"
-                                   href="#" id="menuUsuario" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <strong>@User.Identity.Name</strong>
+                                   href="#" id="menuUsuario" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Mi cuenta">
+                                    @* Solo icono: el nombre queda para lectores de pantalla y dentro del menú *@
+                                    @Html.Icono("usuario")
+                                    <span class="visually-hidden">Menú de @User.Identity.Name</span>
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
                                     <li><a class="dropdown-item" asp-controller="Cuenta" asp-action="Perfil">Mi cuenta</a></li>
@@ -180,6 +201,28 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        // Botón de tema: alterna claro/oscuro y recuerda la elección en este navegador.
+        (function () {
+            var boton = document.getElementById('btnTema');
+            if (!boton) { return; }
+            var raiz = document.documentElement;
+
+            function etiqueta() {
+                var oscuro = raiz.getAttribute('data-theme') === 'dark';
+                boton.setAttribute('aria-label', oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+                boton.title = oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
+            }
+            etiqueta();
+
+            boton.addEventListener('click', function () {
+                var nuevo = raiz.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                raiz.setAttribute('data-theme', nuevo);
+                try { localStorage.setItem('fp-tema', nuevo); } catch (e) { }
+                etiqueta();
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
