@@ -684,26 +684,6 @@ main.container-main { padding-top: 2.5rem; }
 .fp-score { font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .fp-score small { display: block; font-weight: 500; color: var(--fp-muted); font-size: .72rem; }
 
-/* Llave de eliminatoria */
-.fp-bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 1.25rem; overflow-x: auto; padding-bottom: .75rem; }
-.fp-bracket__round h2 {
-  font-size: .75rem; font-weight: 700; color: var(--fp-pitch);
-  text-transform: uppercase; letter-spacing: .12em; margin-bottom: .75rem;
-}
-.fp-tie {
-  background: var(--fp-surface); border: 1px solid var(--fp-line);
-  border-radius: var(--fp-radius); padding: .9rem 1rem; margin-bottom: .75rem;
-}
-.fp-tie__team { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem 0; }
-.fp-tie__team--win { font-weight: 800; }
-.fp-tie__team--win::after { content: "✓"; color: var(--fp-pitch); }
-.fp-tie__leg {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem;
-  font-size: .82rem; padding-top: .6rem; margin-top: .6rem;
-  border-top: 1px dashed var(--fp-line-strong);
-}
-.fp-tie__leg-label { font-weight: 700; color: var(--fp-muted); text-transform: uppercase; font-size: .68rem; letter-spacing: .08em; }
-.fp-tie__foot { font-size: .82rem; color: var(--fp-pitch-dark); margin-top: .6rem; font-weight: 600; }
 .fp-champion {
   display: flex; align-items: center; gap: .75rem;
   background: var(--fp-pitch-soft); color: var(--fp-pitch-dark);
@@ -1000,4 +980,86 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
 
 /* Lista de tarjetas de partido (móvil) */
 .fp-lista-tarjetas { display: grid; gap: .75rem; }
+
+/* ---------- Bloque 5: llave de eliminatoria (bracket) ---------- */
+/* Medidas: el ancho de la tarjeta y el espacio entre columnas (por donde pasan las líneas) */
+.fp-llave-scroll {
+  --llave-ancho: 17rem;
+  --llave-gap: 2.5rem;                     /* las líneas usan la mitad a cada lado */
+  --llave-linea: var(--fp-line-strong);
+  max-width: 100%; overflow-x: auto; padding-bottom: 1rem;
+  scroll-snap-type: x proximity;
+}
+.fp-llave-scroll:focus-visible { outline: 2px solid var(--fp-pitch); outline-offset: 2px; }
+.fp-llave { display: flex; gap: var(--llave-gap); width: max-content; }
+.fp-llave__ronda { display: flex; flex-direction: column; flex: none; width: var(--llave-ancho); scroll-snap-align: start; }
+.fp-llave__titulo {
+  display: flex; align-items: center; gap: .4rem;
+  margin: 0 0 .75rem; font-size: .75rem; font-weight: 700; color: var(--fp-pitch);
+  text-transform: uppercase; letter-spacing: .12em;
+}
+.fp-llave__ronda--final .fp-llave__titulo { color: var(--fp-pitch-dark); }
+
+/* Todas las columnas miden lo mismo; cada cruce ocupa una parte igual. Como una ronda tiene la mitad de
+   cruces que la anterior, cada uno ocupa el doble de alto y su tarjeta queda centrada entre sus dos "padres". */
+.fp-llave__cruces { list-style: none; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; }
+.fp-llave__cruce { position: relative; flex: 1 1 0; display: flex; align-items: center; padding-block: .5rem; }
+
+/* Líneas de conexión. Un cruce impar (arriba) baja hasta el borde de su pareja; uno par (abajo) sube.
+   Las dos mitades verticales se tocan y forman la "llave" que entra a la ronda siguiente. */
+.fp-llave__ronda:not(:last-child) .fp-llave__cruce::after {
+  content: ""; position: absolute; right: calc(var(--llave-gap) / -2); width: calc(var(--llave-gap) / 2);
+  border-right: 2px solid var(--llave-linea);
+}
+.fp-llave__ronda:not(:last-child) .fp-llave__cruce:nth-child(odd)::after  { top: 50%; bottom: 0; border-top: 2px solid var(--llave-linea); }
+.fp-llave__ronda:not(:last-child) .fp-llave__cruce:nth-child(even)::after { top: 0; bottom: 50%; border-bottom: 2px solid var(--llave-linea); }
+/* Línea corta que entra a la tarjeta desde la izquierda */
+.fp-llave__ronda:not(:first-child) .fp-llave__cruce::before {
+  content: ""; position: absolute; top: 50%; left: calc(var(--llave-gap) / -2); width: calc(var(--llave-gap) / 2);
+  border-top: 2px solid var(--llave-linea);
+}
+
+/* Tarjeta de un cruce */
+.fp-cruce {
+  width: 100%; position: relative;
+  background: var(--fp-surface); border: 1px solid var(--fp-line-strong);
+  border-radius: var(--fp-radius-sm); overflow: hidden;
+}
+.fp-cruce__fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding-left: .6rem; min-height: 2.9rem; }
+.fp-cruce__fila + .fp-cruce__fila { border-top: 1px solid var(--fp-line); }
+.fp-cruce__nombre { display: flex; align-items: center; gap: .35rem; min-width: 0; font-weight: 600; }
+.fp-cruce__texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-cruce__texto--vacio { color: var(--fp-muted); font-style: italic; font-weight: 500; }
+.fp-cruce__vacio { width: 2rem; height: 2rem; border-radius: 8px; border: 1px dashed var(--fp-line-strong); }
+/* Casilla del marcador: ocupa toda la altura de la fila, como en el modelo de referencia */
+.fp-cruce__marcador {
+  align-self: stretch; min-width: 2.6rem; padding-inline: .5rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+  background: var(--fp-bg); border-left: 1px solid var(--fp-line);
+  font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.fp-cruce__marcador small { font-size: .7rem; font-weight: 600; color: var(--fp-muted); }
+/* Ganador: fondo suave, negrita y ✓ (no depende solo del color) */
+.fp-cruce__fila.is-ganador { background: var(--fp-pitch-soft); }
+.fp-cruce__fila.is-ganador .fp-cruce__nombre { font-weight: 800; }
+.fp-cruce__check { color: var(--fp-pitch); flex: none; }
+.fp-cruce__fila--bye { min-height: 2.9rem; }
+/* Pie de una sola línea (así todas las tarjetas miden igual) */
+.fp-cruce__pie {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  min-height: 2rem; padding: .25rem .6rem; overflow: hidden; white-space: nowrap;
+  background: var(--fp-bg); border-top: 1px solid var(--fp-line);
+  font-size: .75rem; color: var(--fp-muted);
+}
+.fp-cruce__pie a { font-weight: 600; color: var(--fp-pitch-dark); }
+.fp-cruce__partidos { display: inline-flex; gap: .75rem; min-width: 0; }
+.fp-cruce__pie .fp-badge { flex: none; }
+
+/* La final, destacada */
+.fp-cruce--final { border-color: var(--fp-pitch); box-shadow: 0 0 0 1px var(--fp-pitch), 0 10px 28px rgba(21, 128, 61, .16); }
+.fp-cruce--final .fp-cruce__pie { background: var(--fp-pitch-soft); }
+
+@media (max-width: 575.98px) {
+  .fp-llave-scroll { --llave-ancho: 16rem; }
+}
 

@@ -1,0 +1,100 @@
+@* Tarjeta de un cruce de la llave (estilo bracket): dos filas (equipo A y equipo B) y un pie con los partidos.
+   Recibe un CruceLlaveModelo. Todas las tarjetas tienen la MISMA altura (dos filas + un pie de una línea),
+   así las rondas siguientes se centran exactamente entre los dos cruces que las alimentan.
+   Cubre: "Por definir", bye (pasa directo), ida y vuelta (global arriba, cada partido en el pie), penales
+   y ganador resaltado. *@
+@using FairPlay.Models.Enums
+@using FairPlay.Services
+@using FairPlay.ViewModels
+@model FairPlay.ViewModels.CruceLlaveModelo
+@{
+    var c = Model.Cruce;
+    var partidos = c.Partidos.OrderBy(p => p.NumeroPartido).ToList();
+    bool dosPartidos = partidos.Count > 1;
+
+    // Bye: el equipo A no tiene rival en este cruce y avanza solo.
+    bool pasaDirecto = c.IdEquipoA.HasValue && !c.IdEquipoB.HasValue && c.IdGanador.HasValue;
+
+    var nombreA = c.EquipoA?.Nombre ?? "Por definir";
+    var nombreB = c.EquipoB?.Nombre ?? "Por definir";
+
+    // Marcador de cada equipo: con ida y vuelta, el global; si todavía no se jugó nada, sin marcador.
+    bool hayMarcador = partidos.Any(p => p.GolesLocal.HasValue);
+    var (golesA, golesB) = ReglasEliminatoria.Global(c, partidos);
+
+    // Penales: pertenecen al partido que los tiene; hay que ver si A era local o visitante en él.
+    int? penalesA = null;
+    int? penalesB = null;
+    foreach (var p in partidos.Where(p => p.PenalesLocal.HasValue))
+    {
+        bool aEsLocal = p.IdLocal == c.IdEquipoA;
+        penalesA = aEsLocal ? p.PenalesLocal : p.PenalesVisitante;
+        penalesB = aEsLocal ? p.PenalesVisitante : p.PenalesLocal;
+    }
+
+    bool gana(int? idEquipo) => c.IdGanador.HasValue && idEquipo.HasValue && c.IdGanador == idEquipo;
+
+    // Nombre accesible de toda la tarjeta
+    var descripcion = pasaDirecto
+        ? $"{Model.NombreRonda}, cruce {c.Posicion}: {nombreA} pasa directo"
+        : $"{Model.NombreRonda}, cruce {c.Posicion}: {nombreA} contra {nombreB}";
+
+    // Texto de un partido en el orden de la tarjeta (equipo A primero), sin importar quién era local
+    string marcadorDe(Partido p) =>
+        !p.GolesLocal.HasValue
+            ? "vs"
+            : p.IdLocal == c.IdEquipoA
+                ? $"{p.GolesLocal} - {p.GolesVisitante}"
+                : $"{p.GolesVisitante} - {p.GolesLocal}";
+
+    bool algunoEnVivo = partidos.Any(p => p.Estado == EstadoPartido.EnVivo);
+}
+<article class="fp-cruce @(Model.EsFinal ? "fp-cruce--final" : string.Empty) @(pasaDirecto ? "fp-cruce--bye" : string.Empty)" aria-label="@descripcion">
+    <partial name="_FilaCruce" model="@(new FilaCruceModelo(c.EquipoA, hayMarcador ? golesA : null, penalesA, gana(c.IdEquipoA)))" />
+
+    @if (pasaDirecto)
+    {
+        <div class="fp-cruce__fila fp-cruce__fila--bye">
+            <span class="fp-cruce__vacio" aria-hidden="true"></span>
+            <span class="fp-cruce__nombre"><span class="fp-cruce__texto fp-cruce__texto--vacio">Pasa directo</span></span>
+            <span class="fp-cruce__marcador" aria-hidden="true"></span>
+        </div>
+    }
+    else
+    {
+        <partial name="_FilaCruce" model="@(new FilaCruceModelo(c.EquipoB, hayMarcador ? golesB : null, penalesB, gana(c.IdEquipoB)))" />
+    }
+
+    <div class="fp-cruce__pie">
+        @if (pasaDirecto)
+        {
+            <span>Avanza a la siguiente ronda</span>
+        }
+        else if (partidos.Count == 0)
+        {
+            <span>Pendiente</span>
+        }
+        else if (!dosPartidos)
+        {
+            var p = partidos[0];
+            <a href="@Url.Action("Details", "Partidos", new { codigoTorneo = Model.CodigoTorneo, idPartido = p.IdPartido })"
+               aria-label="Ver el partido: @nombreA contra @nombreB">Ver partido</a>
+            <partial name="_EstadoPartidoBadge" model="p.Estado" />
+        }
+        else
+        {
+            <span class="fp-cruce__partidos">
+                @foreach (var p in partidos)
+                {
+                    var etiqueta = p.NumeroPartido == 1 ? "Ida" : "Vuelta";
+                    <a href="@Url.Action("Details", "Partidos", new { codigoTorneo = Model.CodigoTorneo, idPartido = p.IdPartido })"
+                       aria-label="Ver el partido de @etiqueta.ToLowerInvariant(): @nombreA contra @nombreB">@etiqueta <span class="fp-num">@marcadorDe(p)</span></a>
+                }
+            </span>
+            @if (algunoEnVivo)
+            {
+                <partial name="_EstadoPartidoBadge" model="EstadoPartido.EnVivo" />
+            }
+        }
+    </div>
+</article>

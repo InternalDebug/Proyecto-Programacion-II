@@ -1,0 +1,38 @@
+@* Una fila de la tarjeta de un cruce: escudo + nombre + marcador. Recibe un FilaCruceModelo.
+   - Ganador: fondo suave, nombre en negrita y marca ✓ con texto oculto "(ganador)": no depende solo del color.
+   - Equipo por definir: círculo vacío y el texto "Por definir". *@
+@model FairPlay.ViewModels.FilaCruceModelo
+<div class="fp-cruce__fila @(Model.Ganador ? "is-ganador" : string.Empty)">
+    @if (Model.Equipo is not null)
+    {
+        <partial name="_Escudo" model="@(new EscudoModelo(Model.Equipo.Nombre, Model.Equipo.LogoEscudo, "sm"))" />
+        <span class="fp-cruce__nombre">
+            <span class="fp-cruce__texto">@Model.Equipo.Nombre</span>
+            @if (Model.Ganador)
+            {
+                @Html.Icono("check", "fp-cruce__check")
+                <span class="visually-hidden">(ganador)</span>
+            }
+        </span>
+    }
+    else
+    {
+        <span class="fp-cruce__vacio" aria-hidden="true"></span>
+        <span class="fp-cruce__nombre"><span class="fp-cruce__texto fp-cruce__texto--vacio">Por definir</span></span>
+    }
+
+    <span class="fp-cruce__marcador">
+        @if (Model.Goles.HasValue)
+        {
+            <span>@Model.Goles</span>
+            @if (Model.Penales.HasValue)
+            {
+                <small>(@Model.Penales)<span class="visually-hidden"> en penales</span></small>
+            }
+        }
+        else
+        {
+            <span aria-hidden="true">–</span>
+        }
+    </span>
+</div>
