@@ -5,7 +5,7 @@
     ViewData["Title"] = abrir ? "Abrir inscripciones" : "Cerrar inscripciones";
 }
 
-<a asp-action="Details" asp-route-id="@Model.Codigo" class="fp-back">&larr; @Model.NombreTorneo</a>
+<a asp-action="Details" asp-route-id="@Model.Codigo" class="fp-back">&larr; Volver a @Model.NombreTorneo</a>
 
 <div class="fp-card fp-card--form">
     <div class="fp-eyebrow">Inscripciones</div>
@@ -51,14 +51,14 @@
         @* Estado al que pasará el torneo (el servidor vuelve a comprobar que esa transición sea válida) *@
         <input type="hidden" name="nuevoEstado" value="@Model.NuevoEstado" />
 
-        <div class="form-check">
+        <div class="fp-opcion form-check">
             <input type="checkbox" class="form-check-input" id="noMostrarMas" name="noMostrarMas" value="true" />
             <label class="form-check-label" for="noMostrarMas">No mostrar de nuevo</label>
         </div>
 
         <div class="fp-form-actions">
             <button type="submit" class="btn btn-primary">@(abrir ? "Abrir inscripciones" : "Cerrar inscripciones")</button>
-            <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-link">Cancelar</a>
+            <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-outline-secondary">Cancelar</a>
         </div>
     </form>
 </div>

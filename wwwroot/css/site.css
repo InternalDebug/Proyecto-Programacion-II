@@ -1178,3 +1178,43 @@ a.fp-fila-equipo__nombre:hover { color: var(--fp-pitch-dark); }
 @media (max-width: 575.98px) {
   .fp-opcion { padding-right: .75rem; }
 }
+
+/* ==========================================================================
+   Bloque 8 · Cuenta y formularios de torneo
+   Reutiliza .fp-opcion y .fp-card--danger (Bloque 7).
+   ========================================================================== */
+
+/* Tarjetas de acceso (login, registro, recuperar, verificar) */
+.fp-auth { margin-top: 1rem; }
+.fp-auth__icono {
+  display: grid; place-items: center;
+  width: 3rem; height: 3rem; margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--fp-pitch-soft);
+  color: var(--fp-pitch-dark);
+}
+.fp-auth__icono svg { width: 1.5rem; height: 1.5rem; }
+
+/* Contraseña con botón Mostrar/Ocultar (lo crea _MostrarPassword) */
+.fp-pass { position: relative; }
+.fp-pass .form-control { padding-right: 5.25rem; }
+.fp-pass__boton {
+  position: absolute; top: 50%; right: .4rem; transform: translateY(-50%);
+  border: 0; background: transparent; color: var(--fp-pitch);
+  font-size: .8rem; font-weight: 700;
+  padding: .35rem .6rem; border-radius: var(--fp-radius-sm);
+  cursor: pointer;
+}
+.fp-pass__boton:hover { background: var(--fp-pitch-soft); }
+.fp-pass__boton:focus-visible { outline: 2px solid var(--fp-pitch); outline-offset: 1px; }
+
+/* Código de verificación: más compacto que el de búsqueda de torneos */
+.fp-auth .fp-code-input, .fp-card .fp-code-input { font-size: 1.4rem !important; letter-spacing: .3em; }
+
+/* Zona de peligro dentro de una tarjeta ancha (Mi cuenta) */
+.fp-card--form.fp-card--danger { max-width: 720px; }
+.fp-section-title--danger { color: var(--fp-red); }
+.fp-section-title--danger::after { background: var(--fp-red-soft); }
+
+/* Llenado automático de torneo: casilla y cantidad lado a lado */
+.fp-cantidad { width: 190px; max-width: 100%; }

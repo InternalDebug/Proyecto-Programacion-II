@@ -101,8 +101,8 @@
 </div>
 
 @* ---------------------------------------------------------------- Eliminar cuenta *@
-<div class="fp-card fp-card--form mb-4" style="border-color: var(--fp-red);">
-    <div class="fp-section-title" style="color: var(--fp-red);">Eliminar cuenta</div>
+<div class="fp-card fp-card--form fp-card--danger mb-4">
+    <div class="fp-section-title fp-section-title--danger">Zona de peligro · Eliminar cuenta</div>
 
     <p>Eliminar tu cuenta es <strong>definitivo</strong>: no se puede deshacer.</p>
 
@@ -160,7 +160,7 @@
 
             @* El tag helper genera el <input type=checkbox> y, DESPUÉS, el hidden "false" (el orden correcto).
                data-val-required: mensaje en español para la validación del navegador (marcar la casilla es obligatorio). *@
-            <div class="form-check mb-3">
+            <div class="fp-opcion form-check mb-3">
                 <input asp-for="Eliminacion.Confirmo" class="form-check-input"
                        data-val-required="Marca la casilla para confirmar que entiendes que los datos se perderán." />
                 <label asp-for="Eliminacion.Confirmo" class="form-check-label"></label>
@@ -179,4 +179,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <partial name="_MostrarPassword" />
 }

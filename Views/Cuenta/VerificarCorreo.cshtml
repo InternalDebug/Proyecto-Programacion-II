@@ -7,7 +7,8 @@
     var abrirCorreccion = ViewData["AbrirCorreccion"] is true;
 }
 
-<div class="fp-card fp-card--form mb-4">
+<div class="fp-card fp-card--form fp-auth mb-4">
+    <div class="fp-auth__icono" aria-hidden="true">@Html.Icono("escudo-check")</div>
     <div class="fp-eyebrow">Mi cuenta</div>
     <h1 class="h3 mb-3">Verifica tu correo</h1>
 
@@ -22,7 +23,7 @@
 
         <div class="mb-3">
             <label asp-for="Verificacion.Codigo" class="form-label"></label>
-            <input asp-for="Verificacion.Codigo" class="form-control" inputmode="numeric" autocomplete="one-time-code"
+            <input asp-for="Verificacion.Codigo" class="form-control fp-code-input" inputmode="numeric" autocomplete="one-time-code"
                    maxlength="20" placeholder="123456" autofocus />
             <span asp-validation-for="Verificacion.Codigo" class="text-danger"></span>
         </div>
@@ -53,7 +54,7 @@
 
     <div class="fp-section-title">¿Te equivocaste de correo?</div>
 
-    <button type="button" class="btn btn-link p-0 mb-3" data-bs-toggle="collapse" data-bs-target="#bloqueCorreccion"
+    <button type="button" class="btn btn-outline-secondary mb-3" data-bs-toggle="collapse" data-bs-target="#bloqueCorreccion"
             aria-expanded="@(abrirCorreccion ? "true" : "false")" aria-controls="bloqueCorreccion">
         Corregir mi correo
     </button>
@@ -83,4 +84,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <partial name="_MostrarPassword" />
 }

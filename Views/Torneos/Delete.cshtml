@@ -3,8 +3,8 @@
     ViewData["Title"] = "Eliminar torneo";
 }
 
-<div class="fp-card fp-card--narrow" style="max-width: 560px;">
-    <div class="fp-eyebrow" style="color: var(--fp-red);">Zona de peligro</div>
+<div class="fp-card fp-card--danger">
+    <div class="fp-eyebrow fp-eyebrow--danger">Zona de peligro</div>
     <h1 class="h3 mb-3">Eliminar torneo</h1>
 
     <p>
@@ -20,6 +20,6 @@
 
     <form asp-action="Delete" asp-route-id="@Model.Codigo" method="post" class="fp-actions">
         <button type="submit" class="btn btn-danger">Sí, eliminar</button>
-        <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-link">Cancelar</a>
+        <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-outline-secondary">Cancelar</a>
     </form>
 </div>

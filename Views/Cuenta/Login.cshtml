@@ -3,7 +3,8 @@
     ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="fp-card fp-card--narrow">
+<div class="fp-card fp-card--narrow fp-auth">
+    <div class="fp-auth__icono" aria-hidden="true">@Html.Icono("usuario")</div>
     <div class="fp-eyebrow">Bienvenido de vuelta</div>
     <h1 class="h3 mb-4">Iniciar sesión</h1>
 
@@ -42,4 +43,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <partial name="_MostrarPassword" />
 }

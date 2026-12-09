@@ -4,12 +4,12 @@
     ViewData["Title"] = "Crear torneo";
 }
 
-<div class="fp-page-head">
-    <div>
-        <div class="fp-eyebrow">Nuevo</div>
-        <h1>Crear torneo</h1>
-    </div>
-</div>
+<partial name="_EncabezadoPagina" model="@(new FairPlay.ViewModels.EncabezadoPaginaModelo(
+    Titulo: "Crear torneo",
+    Subtitulo: "Configura lo básico; después podrás abrir las inscripciones.",
+    Etiqueta: "Nuevo",
+    VolverTexto: "Mis torneos",
+    VolverUrl: Url.Action("Index", "Torneos")))" />
 
 <form asp-action="Create" method="post" class="fp-card fp-card--form">
     @* Errores generales (los de cada campo salen debajo de su input) *@
@@ -23,14 +23,14 @@
         <h2 class="fp-section-title">Llenado automático</h2>
 
         <div class="row align-items-center g-3">
-            <div class="col-auto">
-                <div class="form-check">
+            <div class="col-12 col-sm">
+                <div class="fp-opcion form-check">
                     <input asp-for="LlenadoAutomatico" class="form-check-input" />
                     <label asp-for="LlenadoAutomatico" class="form-check-label"></label>
                 </div>
             </div>
-            <div class="col-auto">
-                <div class="input-group" style="width: 190px;">
+            <div class="col-12 col-sm-auto">
+                <div class="input-group fp-cantidad">
                     <span class="input-group-text">Equipos</span>
                     @* type="number" muestra las flechitas de subir y bajar (el "spinner"). Se desactiva si la casilla no está marcada. *@
                     <input asp-for="CantidadEquipos" class="form-control" type="number" step="1"
@@ -50,7 +50,7 @@
 
     <div class="fp-form-actions">
         <button type="submit" class="btn btn-primary">Crear torneo</button>
-        <a asp-action="Index" class="btn btn-link">Cancelar</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 

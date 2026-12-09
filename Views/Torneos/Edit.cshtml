@@ -3,13 +3,12 @@
     ViewData["Title"] = "Editar torneo";
 }
 
-<div class="fp-page-head">
-    <div>
-        <div class="fp-eyebrow">Editar</div>
-        <h1>Editar torneo</h1>
-        <div class="fp-code-chip mt-2">Código <code>@Model.Codigo</code> · no se puede cambiar</div>
-    </div>
-</div>
+<partial name="_EncabezadoPagina" model="@(new FairPlay.ViewModels.EncabezadoPaginaModelo(
+    Titulo: "Editar torneo",
+    Etiqueta: "Código " + Model.Codigo,
+    Subtitulo: "El código no se puede cambiar.",
+    VolverTexto: "Volver al torneo",
+    VolverUrl: Url.Action("Details", "Torneos", new { id = Model.Codigo })))" />
 
 @* asp-route-id lleva el código en la URL; el controlador usa ESE valor, no un campo del formulario *@
 <form asp-action="Edit" asp-route-id="@Model.Codigo" method="post" class="fp-card fp-card--form">
@@ -19,7 +18,7 @@
 
     <div class="fp-form-actions">
         <button type="submit" class="btn btn-primary">Guardar cambios</button>
-        <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-link">Cancelar</a>
+        <a asp-action="Details" asp-route-id="@Model.Codigo" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 

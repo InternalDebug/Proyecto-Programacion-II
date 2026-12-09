@@ -3,7 +3,8 @@
     ViewData["Title"] = "Crear cuenta";
 }
 
-<div class="fp-card fp-card--narrow">
+<div class="fp-card fp-card--narrow fp-auth">
+    <div class="fp-auth__icono" aria-hidden="true">@Html.Icono("equipo")</div>
     <div class="fp-eyebrow">Únete al equipo</div>
     <h1 class="h3 mb-4">Crear cuenta</h1>
 
@@ -48,4 +49,5 @@
 @section Scripts {
     @* Validación en el navegador (la del servidor siempre se ejecuta igualmente) *@
     <partial name="_ValidationScriptsPartial" />
+    <partial name="_MostrarPassword" />
 }
